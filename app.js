@@ -211,7 +211,7 @@ init=function(){oldInitBrief();renderDailyBrief()};
 
 // LEITH V2.4 · Standalone sections + highly visible personalized local advisor.
 // IMPORTANT: preserve KEY and old state, do not rename localStorage namespace.
-const routeIds=new Set(['ceo','leith-ai','briefing','tasks','goals','health','faith','habits','time','mind','finance','reports','vision','memory','library']);
+const routeIds=new Set(['ceo','tasks','goals','health','faith','habits','mind','finance']);
 function route(){
   let target=decodeURIComponent((window.location.hash||'#ceo').slice(1));
   if(!routeIds.has(target))target='ceo';
@@ -328,4 +328,28 @@ document.querySelectorAll('[data-agent-route]').forEach(link=>link.addEventListe
  form.addEventListener('submit',e=>{e.preventDefault();const code=document.getElementById('accessCode').value;
  if(code==='lyf'){try{sessionStorage.setItem('leith_ui_unlocked','yes')}catch{}overlay.hidden=true;document.getElementById('accessError').textContent='';}
  else{document.getElementById('accessError').textContent='رمز غير صحيح، حاول تاني';document.getElementById('accessCode').value='';}});
+})();
+
+// LEITH 4.0: simple assistant-centered homepage. Existing state preserved.
+(function(){
+  const get=x=>document.getElementById(x);
+  function portalRefresh(){
+    const f=state.finance||[],b=state.body||[],t=state.tasks||[],w=state.finished||{};
+    const income=f.filter(x=>x.type==='income').reduce((a,x)=>a+(Number(x.amount)||0),0), expenses=f.filter(x=>x.type==='expense').reduce((a,x)=>a+(Number(x.amount)||0),0),saving=f.filter(x=>x.type==='saving').reduce((a,x)=>a+(Number(x.amount)||0),0);
+    const actualMoney=f.length>0;
+    get('portalMoney').textContent=actualMoney?(income-expenses-saving).toLocaleString('en-US')+' ج':'9,000 ج*';
+    get('portalMoneyHint').textContent=actualMoney?'صافي العمليات المسجلة، مش الرصيد البنكي':'*آخر مبلغ ذكرته سابقًا — مش مُسجَّل هنا';
+    const last=b.length?b[b.length-1].bodyWeight:null;
+    get('portalWeight').textContent=last?last+' كجم':'103 كجم*';
+    get('portalWeightHint').textContent=last?'آخر قياس محفوظ':'*آخر وزن ذكرته سابقًا — محتاج تحديث';
+    get('portalWorkout').textContent=Object.values(w).filter(Boolean).length+' جلسة';
+    get('portalTasks').textContent=t.filter(x=>x.done).length+' / '+t.length;
+    const unfinished=t.filter(x=>!x.done).length;
+    get('portalNudge').textContent=unfinished?`✦ ليث: عندك ${unfinished} مهمة مفتوحة. اختار أهم مهمة وابدأ بيها.`:'✦ ليث: أهلاً برجوعك. افتح أحد المساعدين وابدأ تسجيل يومك.';
+    get('portalClock').textContent=new Date().toLocaleDateString('ar-EG',{weekday:'long',month:'short',day:'numeric'});
+  }
+  get('portalOpenLeith')?.addEventListener('click',()=>get('leithFab')?.click()||get('leithOrb')?.click());
+  get('portalCore')?.addEventListener('click',()=>get('leithFab')?.click()||get('leithOrb')?.click());
+  const earlier=save;save=function(){const ok=earlier();if(ok)portalRefresh();return ok};
+  portalRefresh();
 })();
