@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080d16">
 <title>LEITH | Life Operating System</title>
-<link rel="stylesheet" href="./style.css?v=4.2-sync-20261201">
-<script defer src="./app.js?v=4.2-sync-20261201"></script>
+<link rel="stylesheet" href="./style.css?v=4.3-connected-20261201">
+<script defer src="./app.js?v=4.3-connected-20261201"></script>
 </head>
 <body>
 <div id="lock" class="lock-screen"><div class="lock-card"><div class="brand-mark">L</div><span class="overline">PRIVATE LIFE OPERATING SYSTEM</span><h1>LEITH<span class="dot">.</span></h1><p>حياتك شركتك، ووقتك رأس مالك.</p><form id="unlockForm"><label for="pin">رمز الدخول</label><input id="pin" autocomplete="off" type="password" placeholder="اكتب رمز الدخول" required><button class="btn primary" type="submit">دخول إلى ليث ←</button><small id="pinError" class="error" aria-live="polite"></small></form><p class="footnote">قفل للواجهة فقط، وليس حماية حقيقية للبيانات.</p></div></div>
@@ -15,7 +15,7 @@
 <div class="page-wrap"><section id="home" class="view active" data-view="home"><div class="hero"><div class="hero-text"><div class="eyebrow">✦ LEITH MORNING BRIEF</div><h1 id="greeting">أهلاً برجوعك</h1><p id="briefCopy">ملخص يومك بيتكوّن من البيانات اللي بتسجلها في الإدارات.</p><div id="briefChips" class="brief-chips"></div></div><div class="hero-art"><div class="hero-shield">L</div><span>LEITH / SYSTEM ONLINE</span></div></div><div class="stats-grid"><article class="stat"><span>الرصيد المسجل</span><strong id="statBalance">—</strong><small>RIZQ / جنيه</small></article><article class="stat"><span>أهدافك المفتوحة</span><strong id="statTasks">—</strong><small>LEITH GOALS</small></article><article class="stat"><span>دقائق استثمرتها اليوم</span><strong id="statMinutes">—</strong><small>TIME CAPITAL</small></article><article class="stat"><span>تمرين النهارده</span><strong id="statGoals">—</strong><small>ATLAS</small></article></div><div class="section-heading"><div><span class="overline">DEPARTMENT STATUS</span><h2>إدارات حياتك</h2><p>كل إدارة لها طابعها الخاص، واضغط عليها للدخول.</p></div></div><div id="departments" class="department-grid"></div><div class="bottom-panels"><div class="panel"><div class="panel-title"><h3>⏳ TIME CAPITAL</h3><span>وزّع رأس مالك</span></div><p>كل يوم معاك 1,440 دقيقة. خصص منها وقت لكل إدارة، وخطة الوقت منفصلة عن وقت الإنجاز الفعلي.</p><div id="timeBudgetPanel"></div></div><div class="panel"><div class="panel-title"><h3>✦ أهم أهدافك</h3><span>LEITH GOALS</span></div><div id="priorityList" class="compact-list"></div></div></div>
 <div class="data-card goals-home"><div class="panel-title"><h3>🎯 GOALS — أهداف حياتك</h3><span>ليث متابع كل هدف</span></div><p class="note">زي تو دو ليست: علّم على الهدف بعد ما تحققه، أو ضيف هدف جديد في أي وقت.</p><form data-form="goals"><div class="form-grid"><div class="form-field"><label>الهدف الجديد</label><input name="title" placeholder="مثال: اشتري عربية" required></div><div class="form-field"><label>التفاصيل (اختياري)</label><input name="details" placeholder="ملاحظات أو خطوات" ></div></div><button class="btn primary">+ إضافة هدف</button></form><div id="homeGoals" class="data-list"></div></div></section>
 <section id="department" class="view" data-view="department"><div id="deptHero" class="dept-hero"><div><span id="deptOverline" class="overline"></span><h1 id="deptHeading"></h1><p id="deptDescription"></p></div><span id="deptIcon" class="dept-icon"></span></div><div class="dept-content" id="deptContent"></div></section>
-</div><footer class="footer">LEITH 4.1 • BLUE / SILVER / BLACK <span>•</span> حفظ محلي • مزامنة سحابية اختيارية</footer></main>
+</div><footer class="footer">LEITH 4.3 • BLUE / SILVER / BLACK <span>•</span> حفظ محلي • مزامنة سحابية اختيارية</footer></main>
 </div>
 
 <div id="syncShade" class="sync-shade" hidden></div>

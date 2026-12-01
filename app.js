@@ -98,6 +98,8 @@ document.addEventListener('DOMContentLoaded',()=>{init();syncInit()});
 /* LEITH V4.2 Cloud sync — isolated from all existing department logic.
    Requires Supabase Auth + user-owned JSON row with RLS; no service_role key. */
 const SYNC_CONFIG_KEY='leith_sync_config_v42';
+// Public project configuration (not a secret key). Private session data stays in the browser.
+const LEITH_DEFAULT_SUPABASE = {url:'https://lnwkjmqjmixzrtfeigqk.supabase.co', key:'sb_publishable_h92segdUgSD7nLQZbGf_2g_6tQsx7X6'};
 let sb=null,syncUser=null,knownRevision=null,syncEnabled=false,syncDirty=false,syncApplying=false,syncBusy=false,syncTimer=null,syncPoll=null;
 let syncLibPromise=null;
 const syncRevKey=()=>syncUser?'leith_sync_rev_'+syncUser.id:'';
@@ -114,7 +116,8 @@ function syncInit(){
  $('syncConnect').onclick=()=>syncConnect($('syncUrl').value.trim(),$('syncKey').value.trim(),true);
  $('syncSendOtp').onclick=syncSendOtp;$('syncVerifyOtp').onclick=syncVerifyOtp;
  $('syncUpload').onclick=syncUploadChosen;$('syncDownload').onclick=syncDownloadChosen;$('syncRefresh').onclick=syncCheckRemote;$('syncLogout').onclick=syncLogout;
- const cfg=syncConfig();if(cfg){$('syncUrl').value=cfg.url;$('syncKey').value=cfg.key;syncConnect(cfg.url,cfg.key,false)}
+ const cfg=syncConfig()||LEITH_DEFAULT_SUPABASE;
+ if(cfg){$('syncUrl').value=cfg.url;$('syncKey').value=cfg.key;syncConnect(cfg.url,cfg.key,false)}
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&syncEnabled&&!syncDirty)syncCheckRemote(true)});
 }
 async function syncLoadLibrary(){if(window.supabase?.createClient)return; if(syncLibPromise)return syncLibPromise;
