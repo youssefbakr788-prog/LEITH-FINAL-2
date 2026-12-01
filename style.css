@@ -2,3 +2,9 @@
 
 /* V4.1: keep the established blue / silver / black appearance. */
 .goals-home{margin-top:20px}.goals-home .panel-title{margin-bottom:14px}.goals-home .data-list{margin-top:20px}.company-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.company-grid a{padding:13px;color:#b8d9ff;background:#101f30;border:1px solid #355273;border-radius:11px;text-decoration:none;font-weight:700}.company-grid a:hover{border-color:#65b1ff}.workout-today{font-size:clamp(19px,2vw,28px);line-height:1.5}.dept-card{min-height:175px}@media(max-width:570px){.company-grid{grid-template-columns:1fr}}
+
+/* Sync dialog only — original V4.1 theme preserved */
+.sync-shade{position:fixed;inset:0;background:rgba(2,6,14,.76);z-index:550}
+.sync-panel{position:fixed;right:50%;top:50%;transform:translate(50%,-50%);width:min(560px,calc(100vw - 26px));max-height:90dvh;overflow:auto;border:1px solid #324962;border-radius:20px;background:#111c2c;color:#edf4ff;box-shadow:0 32px 120px #000b;z-index:551;padding:24px;direction:rtl}
+.sync-panel[hidden],.sync-shade[hidden]{display:none!important}.sync-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}.sync-header h2{margin:5px 0}.sync-panel .form-field{margin:12px 0}.sync-panel input{width:100%;box-sizing:border-box}.sync-buttons{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0}.sync-message{background:#192b3f;border:1px solid #314765;padding:12px 14px;border-radius:11px;margin:12px 0;line-height:1.7;overflow-wrap:anywhere}.sync-message.warning{color:#ffdda6;border-color:#ae7644}.sync-message.success{color:#94e5c8;border-color:#2f806d}.sync-panel .note{line-height:1.9}
+@media(max-width:600px){.sync-panel{padding:17px;border-radius:14px}.sync-buttons .btn{flex:1 1 45%}}

@@ -20,7 +20,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return defaultSt
 let state=load();
 // Keep all existing LEITH V4 data and include starter goals once, without overwriting prior goals.
 if(!state.starterGoalsInitialized){for(const [i,title] of startGoals.entries())if(!state.goals.some(g=>g.title===title))state.goals.push({id:'starter-goal-'+i,title,done:false,details:'',created:dt()});state.starterGoalsInitialized=true;localStorage.setItem(KEY,JSON.stringify(state));}
-let route='home';function save(){localStorage.setItem(KEY,JSON.stringify(state));renderHome();if(route!=='home')renderDepartment(route)}
+let route='home';function save(){localStorage.setItem(KEY,JSON.stringify(state));renderHome();if(route!=='home')renderDepartment(route);syncOnLocalSave()}
 const balance=s=>Number(s.openingBalance||0)+s.transactions.reduce((a,t)=>a+(t.kind==='income'?1:-1)*Number(t.amount||0),0);
 const minutesToday=s=>s.minutes.filter(x=>x.day===todayKey()).reduce((n,x)=>n+Number(x.value||0),0);
 function greet(){const h=new Date().getHours();return h<12?'صباح الخير':h<18?'مساء الخير':'مساء النور'}
@@ -91,5 +91,61 @@ if(kind==='goals')obj.done=false;
 state[kind].push(obj);if(kind==='learning')rebuildLearningTime();save();
 }
 function exportData(){const blob=new Blob([JSON.stringify({app:'LEITH V4.1',...state},null,2)],{type:'application/json'});const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=`LEITH-private-backup-${todayKey()}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)}
-async function importData(e){const file=e.target.files?.[0];e.target.value='';if(!file)return;try{const data=JSON.parse(await file.text());if(data.version!==4||!Array.isArray(data.tasks)||!Array.isArray(data.transactions)){alert('الملف ده مش نسخة LEITH 4.0 متوافقة. لم يتم تغيير بياناتك.');return}if(!confirm('استيراد النسخة هيستبدل بيانات LEITH 4.0 الحالية. تكمل؟'))return;localStorage.setItem(KEY,JSON.stringify(data));state=load();navigate('home');alert('تم استيراد النسخة بنجاح')}catch(err){alert('تعذر قراءة ملف النسخة الاحتياطية')}}
-document.addEventListener('DOMContentLoaded',init);
+async function importData(e){const file=e.target.files?.[0];e.target.value='';if(!file)return;try{const data=JSON.parse(await file.text());if(data.version!==4||!Array.isArray(data.tasks)||!Array.isArray(data.transactions)){alert('الملف ده مش نسخة LEITH 4.0 متوافقة. لم يتم تغيير بياناتك.');return}if(!confirm('استيراد النسخة هيستبدل بيانات LEITH 4.0 الحالية. تكمل؟'))return;localStorage.setItem(KEY,JSON.stringify(data));state=load();navigate('home');syncOnLocalSave();alert('تم استيراد النسخة بنجاح')}catch(err){alert('تعذر قراءة ملف النسخة الاحتياطية')}}
+document.addEventListener('DOMContentLoaded',()=>{init();syncInit()});
+
+
+/* LEITH V4.2 Cloud sync — isolated from all existing department logic.
+   Requires Supabase Auth + user-owned JSON row with RLS; no service_role key. */
+const SYNC_CONFIG_KEY='leith_sync_config_v42';
+let sb=null,syncUser=null,knownRevision=null,syncEnabled=false,syncDirty=false,syncApplying=false,syncBusy=false,syncTimer=null,syncPoll=null;
+let syncLibPromise=null;
+const syncRevKey=()=>syncUser?'leith_sync_rev_'+syncUser.id:'';
+const syncPendingKey=()=>syncUser?'leith_sync_pending_'+syncUser.id:'';
+function syncRemember(){if(!syncUser)return;if(knownRevision)localStorage.setItem(syncRevKey(),knownRevision);if(syncDirty)localStorage.setItem(syncPendingKey(),'1');else localStorage.removeItem(syncPendingKey())}
+function syncMessage(message,kind=''){const el=$('syncMessage');if(el){el.textContent=message;el.className='sync-message '+kind}}
+function syncBadge(label){const el=$('syncBadge');if(el)el.innerHTML='<b></b> '+escapeHtml(label)}
+function syncOpen(){ $('syncShade').hidden=false;$('syncPanel').hidden=false;syncDisplay() }
+function syncClose(){ $('syncShade').hidden=true;$('syncPanel').hidden=true }
+function syncDisplay(){if(!$('syncPanel'))return; $('syncSetup').hidden=!!sb;$('syncLogin').hidden=!sb||!!syncUser;$('syncControls').hidden=!sb||!syncUser;if(syncUser)$('syncAccount').textContent='الحساب المتصل: '+(syncUser.email||syncUser.id)}
+function syncConfig(){try{return JSON.parse(localStorage.getItem(SYNC_CONFIG_KEY)||'null')}catch{return null}}
+function syncInit(){
+ $('syncBtn').onclick=syncOpen;$('syncClose').onclick=syncClose;$('syncShade').onclick=syncClose;
+ $('syncConnect').onclick=()=>syncConnect($('syncUrl').value.trim(),$('syncKey').value.trim(),true);
+ $('syncSendOtp').onclick=syncSendOtp;$('syncVerifyOtp').onclick=syncVerifyOtp;
+ $('syncUpload').onclick=syncUploadChosen;$('syncDownload').onclick=syncDownloadChosen;$('syncRefresh').onclick=syncCheckRemote;$('syncLogout').onclick=syncLogout;
+ const cfg=syncConfig();if(cfg){$('syncUrl').value=cfg.url;$('syncKey').value=cfg.key;syncConnect(cfg.url,cfg.key,false)}
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&syncEnabled&&!syncDirty)syncCheckRemote(true)});
+}
+async function syncLoadLibrary(){if(window.supabase?.createClient)return; if(syncLibPromise)return syncLibPromise;
+ syncLibPromise=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';s.onload=()=>window.supabase?.createClient?resolve():reject(new Error('تعذر تحميل مكتبة Supabase'));s.onerror=()=>reject(new Error('تعذر الوصول لمكتبة Supabase — تحقق من الإنترنت'));document.head.appendChild(s)}).catch(e=>{syncLibPromise=null;throw e});return syncLibPromise}
+async function syncConnect(url,key,persist){
+ if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key||/service_role|sb_secret_/i.test(key)){syncMessage('أدخل رابط مشروع Supabase الصحيح ومفتاح publishable أو anon العام فقط.','warning');syncOpen();return}
+ try{await syncLoadLibrary();sb=window.supabase.createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'leith-supabase-auth-'+url.split('/')[2]}});
+  if(persist)localStorage.setItem(SYNC_CONFIG_KEY,JSON.stringify({url,key}));
+  const {data,error}=await sb.auth.getUser();if(error&&error.name!=='AuthSessionMissingError')throw error;syncUser=data?.user||null;syncEnabled=false;knownRevision=syncUser?localStorage.getItem(syncRevKey()):null;syncDirty=!!(syncUser&&localStorage.getItem(syncPendingKey()));syncDisplay();
+  if(syncUser){if(knownRevision&&!syncDirty){syncEnabled=true;syncBadge('CLOUD / فحص التحديثات');syncStartPoll();syncCheckRemote(true)}else{syncBadge('CLOUD / يحتاج اختيار نسخة');syncMessage(syncDirty?'فيه تغييرات محلية لم تُرفع بعد. اختار رفع الجهاز أو تنزيل السحابة بعد أخذ نسخة احتياطية.':'الحساب متصل. اختار رفع البيانات المحلية أو تنزيل البيانات السحابية أولًا.')}}else{syncBadge('LOCAL MODE');syncMessage('المشروع متصل. سجل دخولك بالإيميل لإكمال المزامنة.')} 
+ }catch(e){sb=null;syncUser=null;syncDisplay();syncMessage('تعذر الربط: '+e.message,'warning')}
+}
+async function syncSendOtp(){if(!sb)return;const email=$('syncEmail').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){syncMessage('اكتب إيميل صحيح.','warning');return}try{const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true}});if(error)throw error;syncMessage('أرسلنا رمز على الإيميل. لو وصل رابط بدل رمز، راجع قالب Email OTP في إعدادات Supabase.','success')}catch(e){syncMessage(e.message,'warning')}}
+async function syncVerifyOtp(){if(!sb)return;const email=$('syncEmail').value.trim(),token=$('syncOtp').value.trim();if(!email||!/^\d{6,8}$/.test(token)){syncMessage('أدخل الإيميل ورمز التأكيد الصحيح.','warning');return}try{const {data,error}=await sb.auth.verifyOtp({email,token,type:'email'});if(error)throw error;syncUser=data.user;knownRevision=localStorage.getItem(syncRevKey());syncDirty=!!localStorage.getItem(syncPendingKey());syncEnabled=false;syncDisplay();syncBadge('CLOUD / اختيار النسخة');syncMessage('تم تسجيل الدخول. اختار نسخة البيانات الأولى: من هذا الجهاز أو من السحابة.','success')}catch(e){syncMessage('تعذر تأكيد الرمز: '+e.message,'warning')}}
+async function syncRead(){const {data,error}=await sb.from('leith_state').select('payload,revision,updated_at').eq('user_id',syncUser.id).maybeSingle();if(error)throw error;return data}
+function syncAcceptRemote(row){if(!row?.payload||row.payload.version!==4||!Array.isArray(row.payload.transactions)||!Array.isArray(row.payload.goals))throw new Error('بيانات السحابة غير متوافقة مع LEITH V4');syncApplying=true;try{state={...defaultState(),...row.payload};localStorage.setItem(KEY,JSON.stringify(state));knownRevision=row.revision;syncDirty=false;syncEnabled=true;syncRemember();navigate(route);syncBadge('CLOUD / متزامن');syncMessage('تم تنزيل بيانات السحابة وتفعيل المزامنة التلقائية.','success');syncStartPoll()}finally{syncApplying=false}}
+function syncStartPoll(){if(syncPoll)clearInterval(syncPoll);syncPoll=setInterval(()=>{if(syncEnabled&&!syncDirty&&!syncBusy&&!document.hidden)syncCheckRemote(true)},30000)}
+function syncOnLocalSave(){if(syncApplying||!syncEnabled||!syncUser)return;syncDirty=true;syncRemember();syncBadge('CLOUD / قيد الحفظ');clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncPush(false),1500)}
+async function syncPush(force){if(!sb||!syncUser||syncBusy)return;syncBusy=true;clearTimeout(syncTimer);try{
+ const rev=crypto.randomUUID(),payload=JSON.parse(JSON.stringify(state));let result;
+ if(knownRevision===null){const existing=await syncRead();if(existing&&!force){syncEnabled=false;syncMessage('توجد بيانات في السحابة. اختر النسخة التي تريد الاحتفاظ بها من نافذة المزامنة.','warning');syncBadge('CLOUD / تعارض');syncOpen();return}
+  if(existing&&force){result=await sb.from('leith_state').update({payload,revision:rev,updated_at:new Date().toISOString()}).eq('user_id',syncUser.id).eq('revision',existing.revision).select('revision')}
+  else result=await sb.from('leith_state').insert({user_id:syncUser.id,payload,revision:rev}).select('revision')
+ }else{result=await sb.from('leith_state').update({payload,revision:rev,updated_at:new Date().toISOString()}).eq('user_id',syncUser.id).eq('revision',knownRevision).select('revision')}
+ if(result.error)throw result.error;
+ if(!result.data?.length){syncEnabled=false;syncBadge('CLOUD / تعارض');syncMessage('تغيرت بيانات السحابة من جهاز آخر. بياناتك المحلية محفوظة، اختر رفعها أو تنزيل السحابة يدويًا.','warning');syncOpen();return}
+ knownRevision=rev;syncDirty=(JSON.stringify(state)!==JSON.stringify(payload));syncEnabled=true;syncRemember();syncBadge(syncDirty?'CLOUD / يوجد تعديل جديد':'CLOUD / متزامن');if(syncDirty)syncTimer=setTimeout(()=>syncPush(false),1500);syncMessage('آخر مزامنة ناجحة: '+new Date().toLocaleTimeString('ar-EG'),'success');syncStartPoll();
+ }catch(e){syncRemember();syncBadge('CLOUD / غير متصل');syncMessage('تعذر حفظ السحابة: '+e.message+' — بيانات الجهاز لم تُحذف.','warning')}finally{syncBusy=false}}
+async function syncUploadChosen(){if(!sb||!syncUser||syncBusy)return;try{const row=await syncRead();if(row&&!confirm('تحذير: ده هيستبدل بيانات السحابة بنسخة هذا الجهاز. يفضّل تصدير نسخة احتياطية أولًا. موافق؟'))return;
+ if(row){knownRevision=row.revision;syncEnabled=true;syncDirty=true;await syncPush(false)}else{knownRevision=null;syncEnabled=true;syncDirty=true;await syncPush(false)}
+ }catch(e){syncMessage('تعذر قراءة بيانات السحابة: '+e.message,'warning')}}
+async function syncDownloadChosen(){if(!sb||!syncUser||syncBusy)return;try{const row=await syncRead();if(!row){syncMessage('لا توجد نسخة على السحابة بعد. ارفع نسخة هذا الجهاز أولًا.','warning');return}if(!confirm('هيتم استبدال بيانات هذا الجهاز ببيانات السحابة. صدّر نسخة احتياطية لو محتاج. هل توافق؟'))return;syncAcceptRemote(row)}catch(e){syncMessage('تعذر تنزيل بيانات السحابة: '+e.message,'warning')}}
+async function syncCheckRemote(silent=false){if(!sb||!syncUser||syncBusy)return;try{const row=await syncRead();if(!row){if(!silent)syncMessage('السحابة لسه فاضية. ارفع بيانات الجهاز لتبدأ المزامنة.');return}if(knownRevision&&row.revision===knownRevision){if(!silent)syncMessage('بيانات الجهاز والسحابة متطابقة.','success');return}if(syncDirty){syncEnabled=false;syncBadge('CLOUD / تعارض');syncMessage('فيه تعديلات مختلفة على الجهاز والسحابة. اختار النسخة اللي هتحتفظ بيها.','warning');if(silent)syncOpen();return}if(syncEnabled){syncAcceptRemote(row)}else if(!silent){syncMessage('موجودة نسخة على السحابة بتاريخ '+row.updated_at+'. اختار تنزيلها أو رفع جهازك.')}}catch(e){if(!silent)syncMessage('فشل فحص السحابة: '+e.message,'warning')}}
+async function syncLogout(){clearTimeout(syncTimer);if(syncPoll)clearInterval(syncPoll);syncEnabled=false;syncDirty=false;knownRevision=null;if(sb)await sb.auth.signOut();syncUser=null;syncBadge('LOCAL MODE');syncDisplay();syncMessage('تم تسجيل الخروج من السحابة. بيانات الجهاز موجودة كما هي.','success')}
