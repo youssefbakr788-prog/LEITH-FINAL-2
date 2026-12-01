@@ -8,3 +8,10 @@
 .sync-panel{position:fixed;right:50%;top:50%;transform:translate(50%,-50%);width:min(560px,calc(100vw - 26px));max-height:90dvh;overflow:auto;border:1px solid #324962;border-radius:20px;background:#111c2c;color:#edf4ff;box-shadow:0 32px 120px #000b;z-index:551;padding:24px;direction:rtl}
 .sync-panel[hidden],.sync-shade[hidden]{display:none!important}.sync-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}.sync-header h2{margin:5px 0}.sync-panel .form-field{margin:12px 0}.sync-panel input{width:100%;box-sizing:border-box}.sync-buttons{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0}.sync-message{background:#192b3f;border:1px solid #314765;padding:12px 14px;border-radius:11px;margin:12px 0;line-height:1.7;overflow-wrap:anywhere}.sync-message.warning{color:#ffdda6;border-color:#ae7644}.sync-message.success{color:#94e5c8;border-color:#2f806d}.sync-panel .note{line-height:1.9}
 @media(max-width:600px){.sync-panel{padding:17px;border-radius:14px}.sync-buttons .btn{flex:1 1 45%}}
+
+/* NOOR: Juz Amma memorization checklist */
+.amma-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:18px}
+.amma-item{display:flex;align-items:center;gap:9px;cursor:pointer;padding:12px 11px;border-radius:12px;border:1px solid #435747;background:rgba(44,75,52,.20);font-size:14px;min-height:45px}
+.amma-item input{width:17px;height:17px;accent-color:#d9b76e;flex:0 0 auto}
+.amma-item small{margin-right:auto;color:#8faf9b}
+.amma-item.done{border-color:#bb9850;background:rgba(197,165,91,.12);color:#eadaaf}
