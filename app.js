@@ -1,401 +1,123 @@
 'use strict';
-const KEY='leith_corporation_v1';
-const dayKey=(date=new Date())=>{const d=new Date(date);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
-const today=()=>dayKey();
-const addDays=(date,days)=>{let d=new Date(`${date}T12:00:00`);d.setDate(d.getDate()+days);return dayKey(d)};
-const INITIAL=()=>({version:1,start:today(),workoutIndex:0,time:[],sets:{},finished:{},body:[],foods:[],water:[],sleep:{},habits:['جيم','الصلاة','النوم','أذكار الصباح','أذكار المساء','قرآن','تحويش يومي','مذاكرة','قراءة'],habitChecks:{},prayers:{},faith:{},study:[],finance:[],projects:[{id:'power',name:'PROJECT POWER',icon:'💪'},{id:'knowledge',name:'PROJECT KNOWLEDGE',icon:'🧠'},{id:'engineer',name:'PROJECT ENGINEER',icon:'⚙️'},{id:'wealth',name:'PROJECT WEALTH',icon:'💰'},{id:'marriage',name:'PROJECT MARRIAGE',icon:'💍'},{id:'impact',name:'PROJECT IMPACT',icon:'🌍'}],quoteIndex:0});
-// Read the existing v1 key unchanged: upgrades must not reset prior site data.
-const SNAP_KEY='leith_corporation_undo_v1';
-const LAST_GOOD_KEY='leith_corporation_last_good_v1';
-const DAILY_PREFIX='leith_corporation_daily_';
-let state, persistedSnapshot=null;
-const safeParse=(v)=>{try{return v?JSON.parse(v):null}catch{return null}};
-function compatible(v){return v&&typeof v==='object'&&!Array.isArray(v)&&v.version===1&&Array.isArray(v.time)&&Array.isArray(v.habits)}
-const existingRaw=localStorage.getItem(KEY);
-const existing=safeParse(existingRaw);
-const fallback=safeParse(localStorage.getItem(LAST_GOOD_KEY));
-const restored=compatible(existing)?existing:(compatible(fallback)?fallback:null);
-state=restored?{...INITIAL(),...restored}:INITIAL();
-if(existingRaw&&!compatible(existing)&&!compatible(fallback)){
-  alert('تعذر فتح البيانات السابقة. لن نمسح النسخة الموجودة. صدّر ملفًا احتياطيًا قبل التعديل.');
-}
-persistedSnapshot=JSON.stringify(state);
-function showSaveStatus(msg,error=false){const e=document.getElementById('saveStatus');if(!e)return;e.textContent=msg;e.classList.toggle('save-error',error)}
-function save(){
-  if(existingRaw&&!compatible(existing)&&!compatible(fallback)){
-    showSaveStatus('⚠️ بيانات سابقة غير مقروءة — توقف الحفظ',true);return false;
-  }
-  try{
-    const current=JSON.stringify(state);
-    const prev=localStorage.getItem(KEY);
-    if(prev===current){showSaveStatus('✓ محفوظ محليًا');return true}
-    // The last-good snapshot is staged before replacing the live state.
-    if(prev&&compatible(safeParse(prev))){
-      localStorage.setItem(SNAP_KEY,prev);
-      localStorage.setItem(LAST_GOOD_KEY,prev);
-      const daily=DAILY_PREFIX+dayKey();
-      if(!localStorage.getItem(daily))localStorage.setItem(daily,prev);
-    }
-    localStorage.setItem(KEY,current);
-    persistedSnapshot=current;
-    showSaveStatus('✓ تم الحفظ على الجهاز');
-    return true;
-  }catch(e){showSaveStatus('⚠️ فشل الحفظ! صدّر نسخة فورًا',true);alert('مشكلة في مساحة التخزين أو صلاحية المتصفح. البيانات الجديدة قد لا تكون محفوظة. صدّر نسخة احتياطية الآن.');return false}
-}
-function undoLastChange(){
-  const prev=safeParse(localStorage.getItem(SNAP_KEY));
-  if(!compatible(prev)){alert('لا يوجد تعديل محفوظ للاسترجاع. استخدم ملف النسخة الاحتياطية إن وجد.');return}
-  if(!confirm('استرجاع آخر نسخة محفوظة؟ هيرجع كل البيانات لحالتها قبل آخر تعديل. صدّر نسخة أولًا لو محتاجها.'))return;
-  const current=localStorage.getItem(KEY);
-  try{
-    if(current)localStorage.setItem(SNAP_KEY,current);
-    localStorage.setItem(KEY,JSON.stringify(prev));location.reload();
-  }catch{alert('تعذر الاسترجاع؛ بياناتك الحالية لم تتغير.')}
-}
-
-const el=id=>document.getElementById(id);
+/* LEITH V4.2 — Arabic RTL / GitHub Pages. No network or cloud calls.
+   Keep the historical storage key and old fields to preserve existing browser data. */
+const STORAGE_KEY='leith_corporation_v1';
+const BACKUP_KEY='leith_corporation_last_good_v1';
+const PASS='lyf'; // A client-side screen lock only; not authentication.
+const $=id=>document.getElementById(id);
+const txt=(id,value)=>{const node=$(id);if(node)node.textContent=String(value??'')};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const id=()=>globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const money=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
-const depts=[['health','💪 الصحة'],['faith','🕌 الدين'],['mind','🧠 العلم'],['finance','💰 المال والعمل'],['vision','🎯 الأهداف'],['recovery','🌙 النوم والراحة'],['other','☕ الحياة اليومية']];
-const workouts=[{name:'ANTERIOR A',ex:[['Flat Dumbbell Press',3,'6–8'],['Incline Dumbbell Press',3,'8–10'],['Shoulder Press',2,'6–10'],['Lateral Raise',3,'12–15'],['Leg Press',3,'8–12'],['Leg Extension',2,'10–15'],['Adductor Machine',2,'12–15'],['Single-Arm Cable Pushdown',3,'10–15'],['Cable Crunch',3,'10–15']]},{name:'POSTERIOR A',ex:[['Wide-Grip Lat Pulldown',3,'8–12'],['Wide-Grip Row',3,'8–12'],['Lat Pullover',2,'10–15'],['Rear Delt Fly',3,'12–15'],['Romanian Deadlift',3,'6–10'],['Leg Curl',3,'10–15'],['Hip Thrust',2,'8–12'],['Preacher Curl',3,'8–12'],['Reverse-Grip Curl',2,'10–15'],['Calf Raise',3,'10–15']]},null,{name:'ANTERIOR B',ex:[['Incline Chest Press Machine',3,'6–10'],['Flat Chest Press Machine',3,'8–12'],['Lateral Raise',3,'12–15'],['Shoulder Press Machine',2,'8–12'],['Leg Extension',3,'10–15'],['Leg Press',3,'8–12'],['Adductor Machine',2,'12–15'],['Triceps Pushdown',3,'8–12'],['Overhead Triceps Extension',2,'10–15'],['Ab Crunch',3,'12–15']]},{name:'POSTERIOR B',ex:[['Reverse-Grip Pulldown',3,'8–12'],['T-Bar Row',3,'6–10'],['Single-Arm Row',2,'8–12 لكل ذراع'],['Rear Delt Fly',3,'12–15'],['Hip Thrust',3,'8–12'],['Lying/Seated Leg Curl',3,'10–15'],['Calf Raise',3,'10–15'],['Preacher Curl',3,'8–12'],['Hammer Curl',2,'10–12']]},null,null];
-const tracks=['English','Biomedical Equipment','Ultrasound','Patient Monitoring','Dental Equipment','Power Supply','Endoscopy','Arduino & Electronics','Reading','Personal Development'];
-const quotes=[['لا تنتظر اليوم المثالي. اجعل اليوم العادي خطوة ثابتة.','الفعل: ابدأ مهمة مؤجلة لمدة عشر دقائق.'],['الشجاعة ليست غياب الخوف؛ بل اختيار العمل الصحيح رغم الخوف.','الفعل: اكتب أصعب خطوة هتعملها اليوم.'],['الانضباط وعد صغير تفي به لنفسك كل يوم.','الفعل: أكمل عادة واحدة حتى لو كانت بسيطة.'],['العلم يزيد قيمتك عندما يتحول إلى عمل ينفع الناس.','الفعل: شارك معلومة مفيدة تعلمتها.'],['المال مورد، وليس تعريفًا لقيمتك.','الفعل: سجّل مصروفًا واحدًا وخطوة ادخار.'],['القوة الحقيقية تبدأ بالسيطرة على اختياراتك.','الفعل: أبعد مشتتًا واحدًا لمدة ساعة.'],['الراحة جزء من الاستمرار، وليست عدوًا للطموح.','الفعل: حدد وقت نوم مناسب اليوم.'],['كل مشروع كبير يحتاج عملًا صغيرًا متكررًا.','الفعل: حدد الخطوة التالية لأكبر هدف عندك.']];
-function renderTime(){const entries=state.time.filter(x=>x.date===today());const used=entries.reduce((s,x)=>s+x.minutes,0);el('usedMinutes').textContent=money(used);el('remainingMinutes').textContent=money(Math.max(0,1440-used));el('timeBar').style.width=`${Math.min(100,used/1440*100)}%`;el('timeEntries').innerHTML=entries.slice().reverse().map(x=>`<div class="entry"><span>${esc(depts.find(d=>d[0]===x.dept)?.[1])} · ${x.minutes} دقيقة ${x.note?`· ${esc(x.note)}`:''}</span><button data-del-time="${esc(x.id)}" aria-label="حذف">×</button></div>`).join('')||'<p class="quiet">لسه ما سجلتش وقت النهارده.</p>';el('deptTotals').innerHTML=depts.map(([k,label])=>`<article><small>${label}</small><b>${money(entries.filter(x=>x.dept===k).reduce((s,x)=>s+x.minutes,0))}</b><small>دقيقة اليوم</small></article>`).join('')}
-el('timeForm').addEventListener('submit',e=>{e.preventDefault();let minutes=+el('timeMinutes').value;if(!Number.isFinite(minutes)||minutes<=0)return;const used=state.time.filter(x=>x.date===today()).reduce((s,x)=>s+x.minutes,0);if(used+minutes>1440){alert('مجموع الوقت اليومي لا يمكن أن يزيد عن 1440 دقيقة.');return}state.time.push({id:id(),date:today(),dept:el('timeDept').value,minutes,note:el('timeNote').value});save();e.target.reset();renderTime()});el('timeEntries').addEventListener('click',e=>{let btn=e.target.closest('[data-del-time]');if(!btn)return;state.time=state.time.filter(x=>x.id!==btn.dataset.delTime);save();renderTime()});
-function renderWorkout(){let n=Math.max(0,Math.min(39,state.workoutIndex));state.workoutIndex=n;let w=workouts[n%7],date=addDays(state.start,n);el('programStart').value=state.start;el('dayNumber').textContent=`DAY ${String(n+1).padStart(2,'0')} / 40`;el('workoutDate').textContent=date;el('workoutName').textContent=w?w.name:'RECOVERY / REST DAY';el('workoutHint').textContent=w?'سجل الوزن بالكيلوجرام والعدات لكل مجموعة. اشتغل بتكنيك سليم واترك 1–3 تكرارات في الاحتياطي غالبًا.':'يوم تعافي. ممكن تمشي براحة وتهتم بنومك. مفيش تمرين حديد إجباري.';el('exerciseList').innerHTML=w?w.ex.map(([name,sets,reps],ei)=>`<div class="exercise"><div><h4>${esc(name)}</h4><small>${sets} SETS × ${esc(reps)} REPS</small></div>${Array.from({length:sets},(_,si)=>{const key=`${date}|${ei}|${si}`,v=state.sets[key]||{};return `<div class="set-row"><span>${si+1}</span><input type="number" min="0" step="0.5" placeholder="KG" aria-label="وزن المجموعة ${si+1}" data-set="${esc(key)}" data-field="kg" value="${v.kg??''}"><input type="number" min="0" step="1" placeholder="REPS" aria-label="عدات المجموعة ${si+1}" data-set="${esc(key)}" data-field="reps" value="${v.reps??''}"><button class="${v.done?'done':''}" data-done="${esc(key)}" aria-label="تأكيد المجموعة">✓</button></div>`}).join('')}</div>`).join(''):'<p class="callout">راحة وتغذية ونوم — جزء مهم من بناء القوة.</p>';el('finishWorkout').style.display=w?'inline-flex':'none';el('finishWorkout').textContent=state.finished[date]?'✓ التمرين مكتمل — اضغط لإلغاء':'تسجيل التمرين كمكتمل ✓'}
-el('exerciseList').addEventListener('change',e=>{const t=e.target;if(!t.dataset.set)return;const v=Number(t.value);if(t.value!==''&&(!Number.isFinite(v)||v<0))return;state.sets[t.dataset.set]??={};state.sets[t.dataset.set][t.dataset.field]=t.value===''?null:v;save()});el('exerciseList').addEventListener('click',e=>{const t=e.target.closest('[data-done]');if(!t)return;const key=t.dataset.done;state.sets[key]??={};state.sets[key].done=!state.sets[key].done;save();renderWorkout()});el('prevWorkout').onclick=()=>{state.workoutIndex=Math.max(0,state.workoutIndex-1);save();renderWorkout()};el('nextWorkout').onclick=()=>{state.workoutIndex=Math.min(39,state.workoutIndex+1);save();renderWorkout()};el('programStart').addEventListener('change',e=>{if(!e.target.value)return;if(!confirm('تغيير تاريخ البداية هيغير تواريخ جلسات البرنامج. حافظ على تاريخ البداية القديم لو سجلت عليه مجموعات. متابعة؟')){renderWorkout();return}state.start=e.target.value;state.workoutIndex=0;save();renderWorkout()});el('finishWorkout').onclick=()=>{let date=addDays(state.start,state.workoutIndex);state.finished[date]=!state.finished[date];save();renderWorkout();renderHabits()};
-el('bodyForm').addEventListener('submit',e=>{e.preventDefault();let fields=['bodyWeight','bodyFat','skeletalMuscle','waist'];let record={id:id(),date:today()};fields.forEach(k=>{if(el(k).value!=='')record[k]=Number(el(k).value)});if(!Number.isFinite(record.bodyWeight)||!record.bodyWeight){alert('ادخل وزنك على الأقل');return}state.body.push(record);save();e.target.reset();renderHealth()});
-el('foodForm').addEventListener('submit',e=>{e.preventDefault();let calories=Number(el('foodCalories').value),protein=Number(el('foodProtein').value||0);if(!Number.isFinite(calories)||!Number.isFinite(protein)||calories<0||protein<0)return;state.foods.push({id:id(),date:today(),name:el('foodName').value,calories,protein});save();e.target.reset();renderHealth()});el('foodList').onclick=e=>{let t=e.target.closest('[data-food-del]');if(!t)return;state.foods=state.foods.filter(x=>x.id!==t.dataset.foodDel);save();renderHealth()};el('addWater').onclick=()=>{state.water.push({id:id(),date:today(),amount:250});save();renderHealth()};el('sleepForm').addEventListener('submit',e=>{e.preventDefault();const n=Number(el('sleepHours').value);if(!Number.isFinite(n)||n<0||n>24)return;state.sleep[today()]=n;save();renderHabits();alert('تم حفظ النوم')});
-function renderHealth(){el('lastWeight').textContent=state.body.length?state.body.at(-1).bodyWeight:'—';const foods=state.foods.filter(x=>x.date===today());el('todayCalories').textContent=money(foods.reduce((s,x)=>s+x.calories,0));el('todayProtein').textContent=money(foods.reduce((s,x)=>s+x.protein,0));el('todayWater').textContent=money(state.water.filter(x=>x.date===today()).reduce((s,x)=>s+x.amount,0));el('foodList').innerHTML=foods.slice().reverse().map(x=>`<div class="entry">${esc(x.name)} · ${x.calories} kcal · ${x.protein}g بروتين<button data-food-del="${esc(x.id)}" aria-label="حذف">×</button></div>`).join('')||'<p class="quiet">أضف أول وجبة اليوم.</p>';el('sleepHours').value=state.sleep[today()]??''}
-function autoHabit(h){if(h==='جيم')return !!state.finished[today()];if(h==='الصلاة')return ['الفجر','الظهر','العصر','المغرب','العشاء'].every(p=>state.prayers[today()]?.[p]);if(h==='النوم')return state.sleep[today()]!=null;if(h==='أذكار الصباح')return !!state.faith[today()]?.['أذكار الصباح'];if(h==='أذكار المساء')return !!state.faith[today()]?.['أذكار المساء'];if(h==='قرآن')return !!state.faith[today()]?.['قرآن'];if(h==='تحويش يومي')return state.finance.some(x=>x.date===today()&&x.type==='saving');if(h==='مذاكرة')return state.study.some(x=>x.date===today());return null}
-function renderHabits(){const checked=state.habits.filter(h=>autoHabit(h)??!!state.habitChecks[today()]?.[h]).length;el('habitsProgress').textContent=`${checked} / ${state.habits.length}`;el('habitList').innerHTML=state.habits.map((h,i)=>{const auto=autoHabit(h),on=auto??!!state.habitChecks[today()]?.[h];return `<label class="habit-item"><input type="checkbox" data-habit="${i}" ${on?'checked':''} ${auto!==null?'disabled':''}><span>${esc(h)}</span><button type="button" data-remove-habit="${i}" aria-label="حذف العادة">×</button></label>`}).join('')};el('habitList').addEventListener('change',e=>{if(!e.target.dataset.habit)return;const name=state.habits[+e.target.dataset.habit];state.habitChecks[today()]??={};state.habitChecks[today()][name]=e.target.checked;save();renderHabits()});el('habitList').addEventListener('click',e=>{let t=e.target.closest('[data-remove-habit]');if(!t)return;const i=+t.dataset.removeHabit;if(!confirm('تحذف العادة من القائمة؟'))return;state.habits.splice(i,1);save();renderHabits()});el('habitForm').onsubmit=e=>{e.preventDefault();let v=el('newHabit').value.trim();if(!v||state.habits.includes(v))return;state.habits.push(v);save();e.target.reset();renderHabits()};
-function renderFaith(){const date=today(),p=['الفجر','الظهر','العصر','المغرب','العشاء'];el('prayerList').innerHTML=p.map(x=>`<label class="check-item"><input type="checkbox" data-prayer="${x}" ${state.prayers[date]?.[x]?'checked':''}><span>${x}</span></label>`).join('');el('faithHabits').innerHTML=['قرآن','أذكار الصباح','أذكار المساء'].map(x=>`<label class="check-item"><input type="checkbox" data-faith="${x}" ${state.faith[date]?.[x]?'checked':''}><span>${x}</span></label>`).join('')};el('prayerList').onchange=e=>{let x=e.target.dataset.prayer;if(!x)return;state.prayers[today()]??={};state.prayers[today()][x]=e.target.checked;save();renderHabits()};el('faithHabits').onchange=e=>{let x=e.target.dataset.faith;if(!x)return;state.faith[today()]??={};state.faith[today()][x]=e.target.checked;save();renderHabits()};
-function renderMind(){el('learningTracks').innerHTML=tracks.map(x=>`<div>${esc(x)}<br><small style="color:var(--muted)">${state.study.filter(s=>s.track===x).reduce((n,s)=>n+s.minutes,0)} دقيقة مسجلة</small></div>`).join('');el('studyTrack').innerHTML=tracks.map(x=>`<option>${esc(x)}</option>`).join('');el('studyTotal').textContent=`${state.study.filter(x=>x.date===today()).reduce((s,x)=>s+x.minutes,0)} دقيقة مذاكرة اليوم`};el('studyForm').onsubmit=e=>{e.preventDefault();let minutes=Number(el('studyMinutes').value);if(!Number.isFinite(minutes)||minutes<1)return;state.study.push({id:id(),date:today(),track:el('studyTrack').value,minutes,note:el('studyNotes').value});save();e.target.reset();renderMind();renderHabits()};
-function renderFinance(){let sum=(type)=>state.finance.filter(x=>x.type===type).reduce((s,x)=>s+x.amount,0);let income=sum('income'),expenses=sum('expense'),savings=sum('saving');el('totalIncome').textContent=money(income);el('totalExpenses').textContent=money(expenses);el('totalSavings').textContent=money(savings);el('totalBalance').textContent=money(income-expenses-savings);el('financeList').innerHTML=state.finance.slice().reverse().slice(0,18).map(x=>`<div class="entry"><span>${x.type==='income'?'دخل':x.type==='expense'?'مصروف':'تحويش'} · ${money(x.amount)} ج · ${esc(x.note)} <small>${x.date}</small></span><button data-fin-del="${esc(x.id)}" aria-label="حذف">×</button></div>`).join('')||'<p class="quiet">مفيش عمليات مالية لسه. الرصيد المعروض هو صافي العمليات المسجلة، مش رصيد حسابك البنكي.</p>'};el('financeForm').onsubmit=e=>{e.preventDefault();let amount=Number(el('financeAmount').value);if(!Number.isFinite(amount)||amount<=0)return;state.finance.push({id:id(),date:today(),type:el('financeType').value,amount,note:el('financeNote').value});save();e.target.reset();renderFinance();renderHabits()};el('financeList').onclick=e=>{let t=e.target.closest('[data-fin-del]');if(!t)return;state.finance=state.finance.filter(x=>x.id!==t.dataset.finDel);save();renderFinance();renderHabits()};
-function renderProjects(){el('projectGrid').innerHTML=state.projects.map(x=>`<article><span class="picon">${esc(x.icon)}</span><h3>${esc(x.name)}</h3><small>STRATEGIC PROJECT · PLANNING</small><button data-project-del="${esc(x.id)}" aria-label="حذف المشروع">×</button></article>`).join('')};el('projectForm').onsubmit=e=>{e.preventDefault();const name=el('projectName').value.trim();if(!name)return;state.projects.push({id:id(),name,icon:'🎯'});save();e.target.reset();renderProjects()};el('projectGrid').onclick=e=>{let b=e.target.closest('[data-project-del]');if(!b)return;if(!confirm('حذف المشروع من القائمة؟'))return;state.projects=state.projects.filter(x=>x.id!==b.dataset.projectDel);save();renderProjects()};
-function renderQuote(){const [q,a]=quotes[((state.quoteIndex%quotes.length)+quotes.length)%quotes.length];el('dailyQuote').textContent=q;el('dailyAction').textContent=a};el('nextQuote').onclick=()=>{state.quoteIndex++;save();renderQuote()};
-el('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`LEITH-backup-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
-el('importFile').onchange=async e=>{let file=e.target.files?.[0];if(!file)return;try{let data=JSON.parse(await file.text());if(!data||data.version!==1||!Array.isArray(data.time)||!Array.isArray(data.habits)){alert('ملف النسخة الاحتياطية غير صالح أو غير متوافق.');return}if(!confirm('الاستيراد هيستبدل البيانات الحالية. اضغط موافق فقط بعد الاحتفاظ بنسخة احتياطية.'))return;const oldState=JSON.stringify(state);try{localStorage.setItem(SNAP_KEY,oldState);localStorage.setItem(LAST_GOOD_KEY,oldState)}catch{}state={...INITIAL(),...data};if(save())location.reload()}catch{alert('تعذر قراءة ملف JSON')}finally{e.target.value=''}};
-// LEITH Assistant v1: local, deterministic, no remote AI calls or exposed keys.
-const dateToday=()=>today();
-function leithReply(query){
- const q=String(query||'').trim().toLowerCase(),d=dateToday();
- const wt=state.body.length?state.body.at(-1).bodyWeight:null;
- const food=state.foods.filter(x=>x.date===d);
- const cals=food.reduce((s,x)=>s+x.calories,0),protein=food.reduce((s,x)=>s+x.protein,0);
- const water=state.water.filter(x=>x.date===d).reduce((s,x)=>s+x.amount,0);
- const minutes=state.time.filter(x=>x.date===d).reduce((s,x)=>s+x.minutes,0);
- const todayStudy=state.study.filter(x=>x.date===d).reduce((s,x)=>s+x.minutes,0);
- const days=state.finished?Object.values(state.finished).filter(Boolean).length:0;
- const prayerNames=['الفجر','الظهر','العصر','المغرب','العشاء'];
- const prayers=prayerNames.filter(p=>state.prayers[d]?.[p]).length;
- const checked=state.habits.filter(h=>autoHabit(h)??!!state.habitChecks[d]?.[h]).length;
- const sum=(kind)=>state.finance.filter(x=>x.type===kind).reduce((s,x)=>s+x.amount,0);
- if(/جيم|تمرين|قوة|عضل|gym|workout/.test(q))return `🏋️ تقرير الجيم: سجلت ${days} تمرين مكتمل. ${wt!=null?`آخر وزن سجلته ${wt} كجم.`:'لسه ما سجلتش وزنك.'} اليوم عندك ${state.workoutIndex+1} من 40 في البرنامج. نصيحتي: سجّل وزن وعدات كل مجموعة عشان تقيس التطور الفعلي، وخليك على تكنيك سليم.`;
- if(/اكل|أكل|سعر|بروتين|calor|protein|مياه|مية/.test(q))return `🍗 تغذية اليوم: ${food.length} وجبة مسجلة، ${Math.round(cals)} سعر حراري، ${Math.round(protein)} جم بروتين، و${water} مل مياه. دي أرقام ما سجلته فقط، مش بالضرورة كل ما أكلته. سجل الباقي عشان المتابعة تكون دقيقة.`;
- if(/صلا|دين|أذكار|اذكار|قران|قرآن|faith|عادات|habit/.test(q))return `🕌 متابعة اليوم: ${prayers} من 5 صلوات مسجلة، و${checked} من ${state.habits.length} عادات منجزة. التسجيل وسيلة للتذكير والاستمرارية، وليس حكمًا على إيمانك.`;
- if(/فلوس|مال|ادخار|تحويش|مصروف|financ/.test(q))return `💰 الملخص المالي المسجل: دخل ${money(sum('income'))} جنيه، مصروفات ${money(sum('expense'))} جنيه، وتحويش ${money(sum('saving'))} جنيه. صافي العمليات بعد التحويش ${money(sum('income')-sum('expense')-sum('saving'))} جنيه. ده مش بالضرورة رصيدك الحقيقي ما لم تسجل كل العمليات.`;
- if(/وقت|دقيق|رأس مال|راس مال|time/.test(q))return `⏳ رأس مال اليوم: 1440 دقيقة. المسجل ${minutes} دقيقة، وغير المسجل ${Math.max(0,1440-minutes)} دقيقة. غير المسجل مش معناه وقت ضائع — النوم والراحة والالتزامات كلها مهمة. خصص أولًا وقتًا للأولويات.`;
- if(/مذاكر|تعلم|دراس|علم|study|english/.test(q))return `📚 النهارده سجلت ${todayStudy} دقيقة مذاكرة. لو لسه ما بدأتش، جرّب جلسة تركيز 25 دقيقة في أهم مادة أو مهارة عندك.`;
- if(/نصيح|حكم|تحفيز|مواعظ/.test(q)){const [quote,action]=quotes[state.quoteIndex%quotes.length];return `✦ ${quote} ${action} — تأمل من مكتبة ليث، مش حديث نبوي.`}
- if(/راجع|تقرير|يومي|نهارده|اليوم|ملخص|عامل/.test(q))return `📋 تقريرك التنفيذي اليوم:
-• رأس المال المسجل: ${minutes} / 1440 دقيقة.
-• العادات: ${checked} / ${state.habits.length}.
-• الصلاة المسجلة: ${prayers} / 5.
-• التغذية: ${Math.round(cals)} kcal و${Math.round(protein)}g بروتين.
-• المياه: ${water}ml.
-• المذاكرة: ${todayStudy} دقيقة.
-• التمارين المكتملة في السجل: ${days}.
-ابدأ بالجزء الأهم اللي لسه ناقص، وما تقيمش يومك من رقم واحد.`;
- return 'أنا ليث، مساعد تحليلي محلي في النسخة الأولى. أقدر أراجع يومك، الجيم، الأكل والسعرات، الصلاة والعادات، المال، الوقت، والمذاكرة. جرّب تضغط على أحد الأزرار الجانبية. لاحقًا نقدر نربطني بنموذج ذكاء اصطناعي حقيقي عبر خادم آمن.';
+const number=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:1});
+const uid=()=>globalThis.crypto?.randomUUID?.()||`${Date.now()}_${Math.random().toString(36).slice(2,9)}`;
+const dayKey=(d=new Date())=>{const x=typeof d==='string'?new Date(`${d}T12:00:00`):new Date(d);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};
+const today=()=>dayKey();
+const shiftDate=(day,step)=>{const x=new Date(`${day}T12:00:00`);x.setDate(x.getDate()+step);return dayKey(x)};
+const dayName=day=>new Date(`${day}T12:00:00`).toLocaleDateString('ar-EG',{weekday:'long'});
+const dailyDate=day=>new Date(`${day}T12:00:00`).toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'});
+const sum=(xs,key)=>xs.reduce((a,x)=>a+(Number(x[key])||0),0);
+const validDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(new Date(`${v}T12:00:00`).getTime());
+const noop=()=>{};
+function defaults(){return {version:1,start:today(),workoutIndex:0,time:[],sets:{},finished:{},body:[],foods:[],water:[],sleep:{},habits:['جيم','الصلاة','النوم','أذكار الصباح','أذكار المساء','قرآن','تحويش يومي','مذاكرة','قراءة'],habitChecks:{},prayers:{},faith:{},study:[],finance:[],projects:[],tasks:[],goals:[],titan01:{habits:{},activity:{}},juzAmma:{},redaJournal:{},learningRoadmap:{}}}
+let state=defaults();let readOnly=false;let originalRaw='';
+try{originalRaw=localStorage.getItem(STORAGE_KEY)||'';if(originalRaw){const old=JSON.parse(originalRaw);if(!old || typeof old!=='object' || Array.isArray(old))throw Error('Invalid data');state={...state,...old};}}catch(e){readOnly=true;console.warn('LEITH storage is invalid or unavailable',e)}
+for(const k of ['time','body','foods','water','habits','study','finance','tasks','goals']) if(!Array.isArray(state[k]))state[k]=defaults()[k];
+// Accept older Juz Amma arrays as well as the V4 per-surah object; preserve other legacy fields.
+if(Array.isArray(state.juzAmma)){const previous=state.juzAmma;state.juzAmma={};previous.forEach((v,i)=>{if(typeof v==='number'&&v>=78&&v<=114)state.juzAmma[String(v)]=true;else if(typeof v==='string'&&/^(?:7[89]|[89]\d|10\d|11[0-4])$/.test(v))state.juzAmma[v]=true;else if(typeof v==='boolean'&&v)state.juzAmma[String(78+i)]=true})}
+for(const k of ['prayers','faith','sleep','habitChecks','finished','juzAmma','redaJournal','learningRoadmap']) if(!state[k]||typeof state[k]!=='object'||Array.isArray(state[k]))state[k]={};
+if(!state.titan01||typeof state.titan01!=='object')state.titan01={};
+for(const k of ['habits','activity'])if(!state.titan01[k]||typeof state.titan01[k]!=='object')state.titan01[k]={};
+function status(t,bad=false){const e=$('saveStatus');if(e){e.textContent=t;e.classList.toggle('error',bad)}}
+function save(){
+ if(readOnly){status('تعذر قراءة البيانات القديمة — لن نستبدلها',true);alert('البيانات المحلية القديمة غير قابلة للقراءة. لن نكتب فوقها حفاظًا عليها. صدّر نسخة من المتصفح قبل أي تغيير.');return false}
+ try{const old=localStorage.getItem(STORAGE_KEY);if(old && old!==JSON.stringify(state)){try{localStorage.setItem(BACKUP_KEY,old)}catch(e){console.warn('Backup slot unavailable',e)}}localStorage.setItem(STORAGE_KEY,JSON.stringify(state));status('✓ البيانات محفوظة على جهازك');return true}catch(e){status('تعذر الحفظ — مساحة أو صلاحية المتصفح',true);alert('لم يتم حفظ التعديل. تأكد من مساحة المتصفح وإعدادات التخزين، وصدّر نسخة احتياطية.');return false}
 }
-function askLeith(message){const log=el('aiMessages');const bubble=(val,cls)=>{const d=document.createElement('div');d.className=`ai-bubble ${cls}`;d.textContent=val;log.append(d);log.scrollTop=log.scrollHeight};bubble(message,'ai-user');bubble(leithReply(message),'ai-leith')}
-el('aiForm').onsubmit=e=>{e.preventDefault();const q=el('aiQuestion').value.trim();if(!q)return;askLeith(q);el('aiQuestion').value=''};
-document.querySelectorAll('[data-ai-query]').forEach(b=>b.addEventListener('click',()=>askLeith(b.dataset.aiQuery)));
-el('undoBtn').onclick=undoLastChange;
-function init(){el('todayDate').textContent=new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'});renderTime();renderWorkout();renderHealth();renderHabits();renderFaith();renderMind();renderFinance();renderProjects();renderQuote();const nav=[...document.querySelectorAll('.tabs a')];nav.forEach(a=>a.addEventListener('click',()=>{nav.forEach(x=>x.classList.remove('active'));a.classList.add('active')}))}
-// LEITH V2 additions: non-destructive schema extension on the ORIGINAL v1 storage key.
-// No automatic migration of prior records, and no cloud sync is claimed here.
-state.tasks=Array.isArray(state.tasks)?state.tasks:[];
-state.goals=Array.isArray(state.goals)?state.goals:[];
-state.memories=Array.isArray(state.memories)?state.memories:[];
-function daysUntil(date){if(!date)return null;const a=new Date(`${today()}T12:00:00`),b=new Date(`${date}T12:00:00`);return Math.round((b-a)/86400000)}
-function renderTasks(){const mode=el('taskFilter').value;const tasks=state.tasks.filter(t=>mode==='all'||(mode==='done'?t.done:!t.done));el('taskList').innerHTML=tasks.slice().reverse().map(t=>`<div class="task-item ${t.done?'completed':''}"><label><input type="checkbox" data-task-check="${esc(t.id)}" ${t.done?'checked':''}><span><strong>${esc(t.title)}</strong><small>${esc(depts.find(x=>x[0]===t.dept)?.[1]||'📌 عام')} · ${esc(t.date||'بدون موعد')} ${t.priority==='high'?'· مهم جدًا':''}</small></span></label><button data-task-delete="${esc(t.id)}" aria-label="حذف المهمة">×</button></div>`).join('')||'<p class="quiet">لا توجد مهام في القائمة.</p>'}
-el('taskDate').value=today();el('taskForm').onsubmit=e=>{e.preventDefault();const title=el('taskTitle').value.trim();if(!title)return;state.tasks.push({id:id(),title,dept:el('taskDept').value,date:el('taskDate').value,priority:el('taskPriority').value,done:false,createdAt:new Date().toISOString()});if(save()){e.target.reset();el('taskDate').value=today();renderTasks();renderReports()}};
-el('taskFilter').onchange=renderTasks;
-el('taskList').onchange=e=>{const t=e.target.closest('[data-task-check]');if(!t)return;const item=state.tasks.find(x=>x.id===t.dataset.taskCheck);if(!item)return;item.done=t.checked;item.completedAt=t.checked?new Date().toISOString():null;save();renderTasks();renderReports()};
-el('taskList').onclick=e=>{const t=e.target.closest('[data-task-delete]');if(!t)return;if(!confirm('حذف المهمة من القائمة نهائيًا؟ احتفظ بنسخة احتياطية لو مهمة.'))return;state.tasks=state.tasks.filter(x=>x.id!==t.dataset.taskDelete);save();renderTasks();renderReports()};
-function renderGoals(){el('goalList').innerHTML=state.goals.slice().reverse().map(g=>{const progress=Math.max(0,Math.min(100,Number(g.current)/Number(g.target)*100||0));const days=daysUntil(g.due);const dayText=days===null?'بدون موعد':days<0?`متأخر ${Math.abs(days)} يوم`:days===0?'الموعد اليوم':`باقي ${days} يوم`;return `<article class="goal-card"><div class="goal-title"><b>${esc(g.title)}</b><button data-goal-delete="${esc(g.id)}" aria-label="حذف الهدف">×</button></div><div class="goal-numbers"><strong>${progress.toFixed(1)}%</strong><span>${esc(dayText)}</span></div><div class="bar"><i style="width:${progress}%"></i></div><div class="goal-foot"><small>${money(g.current)} / ${money(g.target)} ${esc(g.unit||'')}</small><button class="ghost" data-goal-edit="${esc(g.id)}">تحديث المنجز</button></div></article>`}).join('')||'<p class="quiet">ابدأ بإضافة هدف قابل للقياس عشان يظهر التقدم والوقت المتبقي.</p>'}
-el('goalForm').onsubmit=e=>{e.preventDefault();const target=Number(el('goalTarget').value),current=Number(el('goalCurrent').value),title=el('goalTitle').value.trim();if(!title||target<=0||current<0)return;state.goals.push({id:id(),title,dept:el('goalDept').value,target,current,unit:el('goalUnit').value.trim(),due:el('goalDue').value,createdAt:today()});if(save()){e.target.reset();renderGoals();renderReports()}};
-el('goalList').onclick=e=>{const edit=e.target.closest('[data-goal-edit]'),del=e.target.closest('[data-goal-delete]');if(edit){const g=state.goals.find(x=>x.id===edit.dataset.goalEdit);if(!g)return;const v=prompt(`المنجز الحالي لهدف: ${g.title}`,String(g.current));if(v===null)return;const n=Number(v);if(v.trim()===''||!Number.isFinite(n)||n<0){alert('اكتب رقمًا صحيحًا أكبر من أو يساوي صفر');return}g.current=n;save();renderGoals();renderReports()}if(del){if(!confirm('هل تريد حذف الهدف؟'))return;state.goals=state.goals.filter(x=>x.id!==del.dataset.goalDelete);save();renderGoals();renderReports()}};
-function renderMemories(){const names={goal:'هدف',preference:'تفضيل',decision:'قرار',note:'ملاحظة'};el('memoryList').innerHTML=state.memories.slice().reverse().map(m=>`<div class="memory-item"><div><small>${esc(names[m.type]||'ملاحظة')} · ${esc(m.date)}</small><p>${esc(m.text)}</p></div><div><button data-memory-edit="${esc(m.id)}" aria-label="تعديل">✎</button><button data-memory-del="${esc(m.id)}" aria-label="حذف">×</button></div></div>`).join('')||'<p class="quiet">لسه مفيش ذكريات محفوظة. أضف المعلومات اللي تحب ليث يرجع لها.</p>'}
-el('memoryForm').onsubmit=e=>{e.preventDefault();const text=el('memoryText').value.trim();if(!text)return;state.memories.push({id:id(),type:el('memoryType').value,text,date:today()});if(save()){e.target.reset();renderMemories()}};
-el('memoryList').onclick=e=>{const edit=e.target.closest('[data-memory-edit]'),del=e.target.closest('[data-memory-del]');if(edit){const m=state.memories.find(x=>x.id===edit.dataset.memoryEdit);if(!m)return;const val=prompt('تعديل ذاكرة ليث',m.text);if(val===null)return;const clean=val.trim().slice(0,500);if(!clean)return;m.text=clean;save();renderMemories()}if(del){if(!confirm('تحذف المعلومة من ذاكرة ليث؟'))return;state.memories=state.memories.filter(x=>x.id!==del.dataset.memoryDel);save();renderMemories()}};
-function renderReports(){const n=(a)=>a.length;const sum=(arr,field)=>arr.reduce((v,x)=>v+(Number(x[field])||0),0);const cards=[['⏳','الوقت المسجل اليوم',`${money(sum(state.time.filter(x=>x.date===today()),'minutes'))} دقيقة`],['✅','المهام المنجزة',`${n(state.tasks.filter(x=>x.done))} / ${n(state.tasks)}`],['🏋️','جلسات تمرين مكتملة',String(Object.values(state.finished).filter(Boolean).length)],['📚','ساعات المذاكرة المسجلة',`${(sum(state.study,'minutes')/60).toFixed(1)} ساعة`],['💰','الدخل المسجل',`${money(sum(state.finance.filter(x=>x.type==='income'),'amount'))} ج`],['🎯','عدد الأهداف',String(n(state.goals))]];el('reportCards').innerHTML=cards.map(([icon,label,val])=>`<article class="report-card"><span>${icon}</span><small>${label}</small><strong>${val}</strong></article>`).join('');const max=1440;el('reportBars').innerHTML=Array.from({length:7},(_,i)=>{const date=addDays(today(),i-6);const val=sum(state.time.filter(x=>x.date===date),'minutes');return `<div class="report-day"><span>${esc(date.slice(5))}</span><div class="report-track"><i style="width:${Math.min(100,val/max*100)}%"></i></div><b>${val} د</b></div>`}).join('')}
-const oldLeithReply=leithReply;
-leithReply=function(q){const v=String(q||'');if(/افتكر|ذاكرة|ذاكرتك|فاكر|تذكر|memory/.test(v)){if(!state.memories.length)return '🧠 لسه ما سجلتش ذكريات في قسم ذاكرة ليث. تقدر تضيف هدف أو تفضيل أو قرار وأرجعلك بيه هنا.';return '🧠 دي المعلومات اللي سمحت لي أحتفظ بيها على الجهاز:\n'+state.memories.slice(-12).map(m=>`• ${m.text}`).join('\n')+'\nتقدر تصحح أو تحذف أي معلومة من قسم ذاكرة ليث.'}if(/مهام|تودو|to.do|task/.test(v))return `✅ عندك ${state.tasks.filter(t=>!t.done).length} مهمة غير منجزة من ${state.tasks.length} مسجلة. افتح قسم المهام وحدد أهم مهمة لليوم.`;if(/اهداف|أهداف|فاضل|progress/.test(v))return `🎯 مسجل ${state.goals.length} هدف قابل للقياس. افتح قسم الأهداف لمتابعة النسبة والأيام المتبقية.`;return oldLeithReply(q)};
-const oldInit=init;
-init=function(){oldInit();renderTasks();renderGoals();renderMemories();renderReports()};
-
-
-// LEITH V2.3 Daily Intelligence — data-driven local CEO briefing.
-// Archive is append/update by date, never an automatic deletion or reset.
-state.dailyBriefs = Array.isArray(state.dailyBriefs) ? state.dailyBriefs : [];
-const originalSaveForBrief = save;
-save = function(){ const ok=originalSaveForBrief(); if(ok && typeof renderDailyBrief==='function') renderDailyBrief(); return ok; };
-const briefSum=(arr,key)=>arr.reduce((a,x)=>a+(Number(x[key])||0),0);
-const dateLabel=d=>new Date(`${d}T12:00:00`).toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-function briefModel(){
-  const now=today(), yesterday=addDays(now,-1);
-  const dayTime=briefSum(state.time.filter(x=>x.date===now),'minutes');
-  const oldTime=briefSum(state.time.filter(x=>x.date===yesterday),'minutes');
-  const dayStudy=briefSum(state.study.filter(x=>x.date===now),'minutes');
-  const dayFood=briefSum(state.foods.filter(x=>x.date===now),'calories');
-  const dayWater=briefSum(state.water.filter(x=>x.date===now),'ml');
-  const prayers=Object.values(state.prayers[now]||{}).filter(Boolean).length;
-  const habitCount=state.habits.filter(h=>autoHabit(h)??!!state.habitChecks[now]?.[h]).length;
-  const completed=state.tasks.filter(x=>x.done).length;
-  const due=state.tasks.filter(x=>!x.done && x.date && x.date<=now)
-    .sort((a,b)=>(a.priority==='high'?-1:0)-(b.priority==='high'?-1:0)||String(a.date).localeCompare(String(b.date)));
-  const open=state.tasks.filter(x=>!x.done);
-  const goalSummary=state.goals.map(g=>{
-    const target=Number(g.target)||0,current=Number(g.current)||0;
-    const percentage=target>0?Math.max(0,Math.min(100,current/target*100)):0;
-    const remaining=Math.max(0,target-current),days=daysUntil(g.due);
-    const dayText=days===null?'لم تحدد موعدًا':days<0?`الموعد فات من ${Math.abs(days)} يوم`:days===0?'الموعد النهارده':`فاضل ${days} يوم`;
-    return {name:String(g.title||'هدف'),current,target,remaining,unit:String(g.unit||''),percentage,days,dayText};
-  });
-  const period= new Date().getHours()<12?'صباح الخير':'أهلًا بيك';
-  const topGoal=goalSummary.filter(g=>g.percentage<100).sort((a,b)=>(a.days??99999)-(b.days??99999))[0];
-  const priorities=due.slice(0,3).map(t=>`${t.title}${t.date<now?' · متأخرة':' · موعدها اليوم'}`);
-  if(!priorities.length) priorities.push(open.length?`عندك ${open.length} مهمة مفتوحة. اختار واحدة تبدأ بيها.`:'مفيش مهام مفتوحة حاليًا. اكتب أول أولوية لليوم.');
-  if(topGoal) priorities.push(`قرّب من «${topGoal.name}»؛ الباقي ${money(topGoal.remaining)} ${topGoal.unit}.`);
-  if(!dayTime && !dayStudy) priorities.push('ابدأ تسجيل أول جلسة مذاكرة أو استثمار للوقت علشان يظهر تقدمك الفعلي.');
-  const summary=`${period} يا CEO! سجلت ${dayTime} دقيقة من رأس مال النهارده، وأنجزت ${completed} من ${state.tasks.length} مهمة إجمالًا. ${goalSummary.length?`بتتابع ${goalSummary.length} هدف محدد.`:'حدد هدف قابل للقياس عشان ليث يحسب لك الفاضل.'}`;
-  const metrics=[
-    {icon:'⏳',title:'وقت النهارده',value:`${money(dayTime)} / 1,440 د`,detail:`غير مسجل ${money(Math.max(0,1440-dayTime))} دقيقة`},
-    {icon:'✅',title:'مهام منجزة',value:`${completed} / ${state.tasks.length}`,detail:`${open.length} مهمة مفتوحة`},
-    {icon:'📚',title:'مذاكرة النهارده',value:`${dayStudy} دقيقة`,detail:'من الجلسات المسجلة فقط'},
-    {icon:'💪',title:'تمارين مكتملة',value:`${Object.values(state.finished).filter(Boolean).length}`,detail:'من بداية سجل التمارين'},
-    {icon:'🌿',title:'عادات النهارده',value:`${habitCount} / ${state.habits.length}`,detail:'متابعة العادات اليومية'},
-    {icon:'🕌',title:'الصلوات المسجلة',value:`${prayers} / 5`,detail:'تذكير بالسجل فقط، مش تقييم للإيمان'}
-  ];
-  return {date:now,summary,metrics,goalSummary,priorities,
-   extra:`مقارنة الوقت المسجل بأمس: ${oldTime} دقيقة أمس مقابل ${dayTime} دقيقة اليوم. ${dayFood?`السعرات المسجلة اليوم: ${dayFood}.`:''} ${dayWater?`المياه المسجلة: ${dayWater} مل.`:''}`};
-}
-function renderDailyBrief(){
-  const model=briefModel();
-  el('briefDate').textContent=dateLabel(model.date);
-  el('briefLead').textContent=model.summary;
-  el('briefKpis').innerHTML=model.metrics.map(x=>`<article class="brief-kpi"><span>${esc(x.icon)}</span><small>${esc(x.title)}</small><strong>${esc(x.value)}</strong><em>${esc(x.detail)}</em></article>`).join('');
-  el('briefGoals').innerHTML=model.goalSummary.length?model.goalSummary.map(x=>`<article class="brief-goal"><div class="brief-goal-row"><b>${esc(x.name)}</b><span>${esc(x.dayText)}</span></div><div class="brief-goal-row"><strong>${x.percentage.toFixed(1)}%</strong><small>وصلت ${esc(money(x.current))} من ${esc(money(x.target))} ${esc(x.unit)} · الباقي ${esc(money(x.remaining))} ${esc(x.unit)}</small></div><div class="bar"><i style="width:${x.percentage}%"></i></div></article>`).join(''):'<p class="quiet">لسه مفيش أهداف رقمية مسجلة. افتح قسم الأهداف واضف قيمة مستهدفة وتاريخ نهاية.</p>';
-  el('briefPriorities').innerHTML=model.priorities.map((x,i)=>`<div class="brief-priority"><span>${i+1}</span><p>${esc(x)}</p></div>`).join('');
-  el('briefNote').textContent=model.extra;
-  const sel=el('briefArchiveSelect'),old=sel.value;
-  sel.innerHTML='<option value="">اختر عددًا محفوظًا</option>'+state.dailyBriefs.slice().reverse().map(b=>`<option value="${esc(b.date)}">${esc(b.date)}</option>`).join('');
-  if(state.dailyBriefs.some(x=>x.date===old))sel.value=old;
-}
-function updateBriefArchive(){const item=state.dailyBriefs.find(x=>x.date===el('briefArchiveSelect').value);el('briefArchiveView').textContent=item?`${dateLabel(item.date)}\n${item.summary}\n\n${item.metrics.map(m=>`${m.title}: ${m.value}`).join(' · ')}\n\nالأهداف وقت الحفظ:\n${item.goalSummary.map(g=>`${g.name}: ${g.percentage.toFixed(1)}%، الباقي ${g.remaining} ${g.unit}، ${g.dayText}`).join('\n')||'لم تكن هناك أهداف محددة'}\n\nالأولويات:\n${item.priorities.join('\n')}`:'اختر عددًا محفوظًا من القائمة علشان تقرأه.'}
-el('briefRefresh').onclick=renderDailyBrief;
-el('briefSave').onclick=()=>{const m=briefModel(),at=state.dailyBriefs.findIndex(x=>x.date===m.date);if(at>=0){if(!confirm('في عدد محفوظ للنهارده. تحب تحدّثه بالبيانات الحالية؟'))return;state.dailyBriefs[at]=m;}else state.dailyBriefs.push(m);if(save()){el('briefArchiveSelect').value=m.date;updateBriefArchive();alert('✓ تم حفظ عدد اليوم في أرشيف المتصفح. صدّر نسخة JSON لحماية النسخة خارج الجهاز.')}};
-el('briefArchiveSelect').onchange=updateBriefArchive;
-el('briefPrint').onclick=()=>window.print();
-const baseReply=leithReply;
-leithReply=function(query){const q=String(query||'');if(/وصلت|فاضل|ملخص|الموجز|الجورنال|صباح|تقدم|تقدمي|إنجاز|انجاز|brief|daily/.test(q)){
- const m=briefModel();return `📰 LEITH DAILY INTELLIGENCE — ${dateLabel(m.date)}\n${m.summary}\n\n🎯 الأهداف:\n${m.goalSummary.map(g=>`• ${g.name}: ${g.percentage.toFixed(1)}%، الباقي ${money(g.remaining)} ${g.unit} (${g.dayText})`).join('\n')||'لسه مفيش أهداف رقمية مسجلة'}\n\n📋 أولوياتك:\n${m.priorities.map(x=>'• '+x).join('\n')}\n\nملحوظة: دي قراءة تلقائية لسجلاتك المحلية، مش ذكاء اصطناعي سحابي.`;
- }return baseReply(query)};
-const oldInitBrief=init;
-init=function(){oldInitBrief();renderDailyBrief()};
-
-
-// LEITH V2.4 · Standalone sections + highly visible personalized local advisor.
-// IMPORTANT: preserve KEY and old state, do not rename localStorage namespace.
-const routeIds=new Set(['ceo','leith-ai','briefing','tasks','goals','health','faith','habits','time','mind','finance','reports','vision','memory','library']);
-function route(){
-  let target=decodeURIComponent((window.location.hash||'#ceo').slice(1));
-  if(!routeIds.has(target))target='ceo';
-  document.querySelectorAll('main > section[data-view]').forEach(node=>{
-    const active=node.id===target;
-    node.classList.toggle('is-current',active);
-    node.setAttribute('aria-hidden',active?'false':'true');
-  });
-  document.querySelectorAll('.tabs a').forEach(a=>{
-    const active=a.dataset.route===target;
-    a.classList.toggle('active',active);
-    if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
-  });
-  document.title=(document.querySelector('.tabs a.active span:last-child')?.textContent||'الرئيسية')+' · LEITH CORPORATION';
-  window.scrollTo({top:0,behavior:'instant'});
-}
-window.addEventListener('hashchange',route);
-function timeGreeting(){const h=new Date().getHours();return h<12?'صباح الخير':h<18?'مساء الخير':'مساء النور'}
-function getLeithNudge(){
- const d=today(),names=['الفجر','الظهر','العصر','المغرب','العشاء'];
- const prayed=names.filter(p=>state.prayers[d]?.[p]);const notRecorded=names.filter(p=>!state.prayers[d]?.[p]);
- const open=state.tasks.filter(t=>!t.done);
- const due=open.filter(t=>t.date&&t.date<=d).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
- const goals=state.goals.map(g=>({title:g.title,remaining:Math.max(0,Number(g.target)-Number(g.current)),unit:g.unit||'',days:daysUntil(g.due),progress: Number(g.target)>0?Math.round(Number(g.current)/Number(g.target)*100):0}));
- const soon=goals.filter(g=>g.remaining>0).sort((a,b)=>(a.days??99999)-(b.days??99999))[0];
- const used=state.time.filter(t=>t.date===d).reduce((n,x)=>n+(Number(x.minutes)||0),0);
- const study=state.study.filter(t=>t.date===d).reduce((n,x)=>n+(Number(x.minutes)||0),0);
- let notes=[];
- if(notRecorded.length)notes.push(`🕌 الصلوات اللي لسه ما سجلتهاش: ${notRecorded.join('، ')}. لو صليت ومش سجلت، حدّث المتابعة.`);
- else notes.push('🕌 سجلت الصلوات الخمس النهارده. ربنا يتقبل منك.');
- if(soon)notes.push(`🎯 هدف «${soon.title}»: وصلت ${Math.max(0,Math.min(100,soon.progress))}%، وفاضل ${money(soon.remaining)} ${soon.unit}${soon.days===null?'':soon.days>=0?`، قدامك ${soon.days} يوم`:`، الموعد فات من ${-soon.days} يوم`}.`);
- else notes.push('🎯 سجّل هدفًا بتاريخ وقيمة مستهدفة، وأنا هقولك كل يوم فاضل كام.');
- if(due.length)notes.push(`✅ عندك ${due.length} مهمة مستحقة أو متأخرة. البداية: «${due[0].title}».`);
- else if(open.length)notes.push(`✅ عندك ${open.length} مهمة مفتوحة. اختار واحدة وابدأ بيها.`);
- else notes.push('✅ مفيش مهام مفتوحة مسجلة.');
- return {notes,prayed,notRecorded,open,soon,used,study,d};
-}
-function renderLeithCockpit(){
- if(!document.getElementById('leithTodayMessage'))return;
- const n=getLeithNudge();
- el('leithGreeting').textContent=timeGreeting()+'! أنا ليث ✦';
- el('leithTodayMessage').textContent=n.notes.join('\n');
- el('aiDailyCallout').textContent='✦ رسالة ليث النهارده: '+n.notes.join('  |  ');
- el('ceoPrayers').textContent=`${n.prayed.length} / 5`;
- el('ceoPrayerMessage').textContent=n.notRecorded.length?`غير مسجلة: ${n.notRecorded.join('، ')}`:'الصلوات الخمس مسجلة';
- el('ceoTasks').textContent=String(n.open.length);
- el('ceoTaskMessage').textContent=n.open.length?'مهام مفتوحة تحتاج ترتيب':'لا توجد مهام مفتوحة';
- el('ceoGoal').textContent=n.soon?`${Math.max(0,Math.min(100,n.soon.progress))}%`:'—';
- el('ceoGoalMessage').textContent=n.soon?`${n.soon.title}: فاضل ${money(n.soon.remaining)} ${n.soon.unit}`:'أضف هدفًا قابلًا للقياس';
- el('ceoGym').textContent=String(Object.values(state.finished).filter(Boolean).length);
- el('ceoSpent').textContent=money(n.used);el('ceoUnlogged').textContent=money(Math.max(0,1440-n.used));
- el('ceoTimeFill').style.width=`${Math.min(100,n.used/1440*100)}%`;
- el('liveClock').textContent=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false});
-}
-const v24PreviousSave=save;
-save=function(){const result=v24PreviousSave();if(result)renderLeithCockpit();return result};
-const v24OldReply=leithReply;
-leithReply=function(q){
- const text=String(q||'');const n=getLeithNudge();
- if(/صليت|صلواتي|صلاة النهارده|صلاه النهارده|الصلاة اليوم/.test(text))return `🕌 المسجل عندي ${n.prayed.length} من 5 صلوات النهارده. ${n.notRecorded.length?`اللي مش مسجلين: ${n.notRecorded.join('، ')}. التسجيل مش معناه إنك ما صليتش؛ اضغط على قسم الدين وحدّث سجلك.`:'كلهم متسجلين، ربنا يتقبل منك.'}`;
- if(/اولويات|أولويات|ابدأ بإيه|ابدا بايه|محتاج اعمل|اعمل ايه/.test(text))return '✦ اقتراحي لخطواتك القادمة، بناءً على اللي سجلته:\n'+n.notes.map((x,i)=>`${i+1}. ${x}`).join('\n');
- if(/هدف|اهداف|أهداف|فاضل|وصلت|تقدمي/.test(text)){
-  return state.goals.length?'🎯 أهدافك المسجلة:\n'+state.goals.map(g=>{let current=Number(g.current)||0,target=Number(g.target)||0,rest=Math.max(0,target-current),days=daysUntil(g.due),p=target>0?Math.round(Math.min(100,current/target*100)):0;return `• ${g.title}: وصلت ${p}%، الباقي ${money(rest)} ${g.unit||''}${days===null?'':days>=0?` · ${days} يوم على الموعد`:` · الموعد فات من ${-days} يوم`}`}).join('\n'):'🎯 لسه مفيش أهداف رقمية مسجلة. افتح قسم الأهداف، اكتب هدفك والقيمة اللي عايز توصلها وتاريخها.';
- }
- return v24OldReply(q)
-};
-document.querySelectorAll('[data-ceo-ask]').forEach(b=>b.addEventListener('click',()=>{window.location.hash='#leith-ai';setTimeout(()=>{askLeith(b.dataset.ceoAsk);el('aiQuestion').focus()},90)}));
-el('assistantFocus').onclick=()=>el('aiQuestion').focus();
-const v24OldInit=init;
-init=function(){v24OldInit();renderLeithCockpit();route()};
-setInterval(()=>{if(document.getElementById('liveClock'))el('liveClock').textContent=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false})},60000);
-
-init();
-
-// LEITH 2.5 — bounded local assistant; no cloud keys and no ungrounded activity claims.
-const LEITH_LAST_VISIT='leith_corporation_last_visit_v25';
-const leithPreviousVisit=localStorage.getItem(LEITH_LAST_VISIT);
-const leithVisitDate=leithPreviousVisit && /^\d{4}-\d\d-\d\d$/.test(leithPreviousVisit)?leithPreviousVisit:null;
-const leithAwayDays=leithVisitDate?Math.max(0,Math.round((new Date(today()+'T12:00:00')-new Date(leithVisitDate+'T12:00:00'))/86400000)):0;
-try{localStorage.setItem(LEITH_LAST_VISIT,today())}catch{}
-const drawer=document.getElementById('leithDrawer'),fab=document.getElementById('leithFab'),backdrop=document.getElementById('leithBackdrop');
-function updateLeithDrawer(){
- const n=getLeithNudge(),pr=5-n.notRecorded.length;
- document.getElementById('leithWelcome').textContent=leithAwayDays>=1?`👋 نورت الشركة من تاني! آخر زيارة مسجلة من ${leithAwayDays} يوم. اللي فات كان غير متابع من الموقع، مش معناه إنك قصّرت. تعالى نراجع آخر سجلاتك.`:`✦ ${timeGreeting()}! جاهز أراجع معاك اللي سجلته النهارده، وأقولك فاضل إيه.`;
- const stats=[['الصلوات المسجلة',`${pr} / 5`],['مهام مفتوحة',String(n.open.length)],['الدقائق المسجلة',String(n.used)],['أهداف مسجلة',String(state.goals.length)]];
- const grid=document.getElementById('leithMiniStats');grid.replaceChildren();
- stats.forEach(([name,value])=>{const node=document.createElement('div');node.className='drawer-stat';const s=document.createElement('small'),b=document.createElement('b');s.textContent=name;b.textContent=value;node.append(s,b);grid.append(node)});
- document.getElementById('leithSummary').textContent=n.notes.join('\n\n');
- document.getElementById('leithNotice').hidden=leithAwayDays<1;
-}
-function openLeith(){updateLeithDrawer();backdrop.hidden=false;drawer.setAttribute('aria-hidden','false');fab.setAttribute('aria-expanded','true');drawer.classList.add('is-open');document.body.style.overflow='hidden';document.getElementById('leithDrawerInput').focus()}
-function closeLeith(){drawer.classList.remove('is-open');drawer.setAttribute('aria-hidden','true');fab.setAttribute('aria-expanded','false');backdrop.hidden=true;document.body.style.overflow='';fab.focus()}
-fab.addEventListener('click',()=>drawer.classList.contains('is-open')?closeLeith():openLeith());
-document.getElementById('leithClose').addEventListener('click',closeLeith);backdrop.addEventListener('click',closeLeith);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawer.classList.contains('is-open'))closeLeith()});
-function drawerAnswer(question){const log=document.getElementById('leithDrawerMessages');const add=(t,klass)=>{const e=document.createElement('div');e.className='drawer-msg '+klass;e.textContent=t;log.append(e);log.scrollTop=log.scrollHeight};add(question,'user');const q=question.trim();
- const links=[[/افتح.*(جيم|صحة|صحتي)/,'health'],[/افتح.*(دين|صلاة|صلوات)/,'faith'],[/افتح.*(مال|فلوس|مصروف)/,'finance'],[/افتح.*(أهداف|هدف)/,'goals'],[/افتح.*(مهام|تودو)/,'tasks'],[/افتح.*(مذاكر|تعلم)/,'mind'],[/افتح.*(جورنال|موجز|تقرير يوم)/,'briefing'],[/افتح.*(عادات)/,'habits'],[/افتح.*(تقرير|تقارير)/,'reports'],[/افتح.*(وقت)/,'time']];const target=links.find(([rx])=>rx.test(q));
- if(target){add('✦ هفتح لك الصفحة دلوقتي.','bot');closeLeith();window.location.hash='#'+target[1];return;}
- add(leithReply(q),'bot')}
-document.getElementById('leithDrawerForm').addEventListener('submit',e=>{e.preventDefault();const input=document.getElementById('leithDrawerInput');const q=input.value.trim();if(!q)return;input.value='';drawerAnswer(q)});
-document.querySelectorAll('[data-drawer-ask]').forEach(button=>button.addEventListener('click',()=>drawerAnswer(button.dataset.drawerAsk)));
-const previousDrawerSave=save;
-save=function(){const ok=previousDrawerSave();if(ok)updateLeithDrawer();return ok};
-updateLeithDrawer();
-
-// Team advisor quick routes — saved LEITH app state is unchanged.
-document.querySelectorAll('[data-agent-route]').forEach(link=>link.addEventListener('click',()=>closeLeith()));
-
-// Local-only access gate. This is a visual lock, not real authentication.
-(function(){
- const overlay=document.getElementById('leithAccess');const form=document.getElementById('accessForm');if(!overlay||!form)return;
- const unlocked=sessionStorage.getItem('leith_ui_unlocked')==='yes';
- if(unlocked){overlay.hidden=true;return}
- document.getElementById('accessCode').focus();
- form.addEventListener('submit',e=>{e.preventDefault();const code=document.getElementById('accessCode').value;
- if(code==='lyf'){try{sessionStorage.setItem('leith_ui_unlocked','yes')}catch{}overlay.hidden=true;document.getElementById('accessError').textContent='';}
- else{document.getElementById('accessError').textContent='رمز غير صحيح، حاول تاني';document.getElementById('accessCode').value='';}});
-})();
-
-
-// TITAN-01 health tracking inside ATLAS. These additions are local-only and retain the prior v1 records.
-state.titan01 = state.titan01 && typeof state.titan01 === 'object' ? state.titan01 : {habits:{},activity:{}};
-state.titan01.habits ||= {};
-state.titan01.activity ||= {};
-const TITAN_START='2026-12-01', TITAN_END='2027-01-01';
-const titanDateInput=el('titanDate');
-const titanClampDate=d=>d<TITAN_START?TITAN_START:d>TITAN_END?TITAN_END:d;
-let titanDate=titanClampDate(today());
-const titanDays=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-const titanPlan={0:{name:'مشي سريع',kind:'مشي'},1:{name:'مقاومة B',kind:'B'},2:{name:'مشي سريع',kind:'مشي'},3:{name:'مقاومة A',kind:'A'},4:{name:'مشي وتحمل',kind:'مشي'},5:{name:'راحة واستشفاء',kind:'راحة'},6:{name:'مقاومة A',kind:'A'}};
-const titanExercises={A:[['Leg Press','3 × 12'],['Chest Press','3 × 12'],['Lat Pulldown','3 × 12'],['Glute Bridge','3 × 15'],['Dead Bug','3 × 8 لكل جانب']],B:[['Incline Push-ups','3 × 10'],['Seated Row','3 × 12'],['Leg Curl','3 × 12'],['Step-ups','3 × 8 لكل رجل'],['Calf Raises','3 × 15'],['Plank','3 × 20 ثانية']]};
-const titanHabitLabels=['الالتزام بالوجبات','بدون سكر مضاف وحلويات','بدون مقليات ومعجنات','شرب مياه مناسبة','التمرين أو الراحة حسب الخطة','النوم 8 ساعات','تناول الخضار والفاكهة'];
-const titanRoutine=[['07:00','استيقاظ وشرب المياه'],['07:30','مشي خفيف 10 دقائق'],['08:00','الفطار'],['12:00','ثمرة فاكهة'],['15:30','التمرين في أيام التدريب'],['17:00','الغداء'],['20:00','العشاء'],['22:00','الاستعداد للنوم'],['23:00','النوم حتى 07:00']];
-const titanProtein=['سمك','فول وبيض','لحمة أو كفتة','فراخ','كبدة','عدس وبيض أو سمك','فراخ'];
-const titanCurrentPlan=()=>titanPlan[new Date(titanDate+'T12:00:00').getDay()];
-const titanWalkTarget=()=>[20,25,35,45][Math.min(3,Math.max(0,Math.floor((new Date(titanDate+'T12:00:00')-new Date(TITAN_START+'T12:00:00'))/86400000/7)))];
-function renderTitan(){
- titanDateInput.value=titanDate;
- const d=titanDate, plan=titanCurrentPlan(), logs=state.titan01.habits[d]||{},activity=state.titan01.activity[d]||{};
- const day=new Date(d+'T12:00:00').getDay();
- const weight=state.body.filter(x=>x.bodyWeight>0&&x.date<=d).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
- el('titanLastWeight').innerHTML=weight?`${Number(weight.bodyWeight).toFixed(1)} <em>kg</em>`:'—';
- el('titanWeightChange').textContent=weight?`فرق البداية: ${(Number(weight.bodyWeight)-103).toFixed(1)} كجم · آخر قياس ${weight.date}`:'مفيش قياس مسجل حتى التاريخ ده';
- const foods=state.foods.filter(x=>x.date===d);
- el('titanCalories').innerHTML=foods.length?`${Math.round(foods.reduce((a,x)=>a+x.calories,0))} <em>kcal</em>`:'—';
- const water=state.water.filter(x=>x.date===d).reduce((a,x)=>a+x.amount,0);
- el('titanWater').innerHTML=`${(water/1000).toFixed(2)} <em>L</em>`;
- el('titanWaterDetail').textContent=(water/1000).toFixed(2);
- el('titanWaterBar').style.width=Math.min(100,water/2500*100)+'%';
- const hrs=state.sleep[d];el('titanSleep').innerHTML=hrs==null?'—':`${hrs} <em>h</em>`;
- el('titanSleepInput').value=hrs??'';
- const done=titanHabitLabels.filter((_,i)=>logs[i]===true).length;
- el('titanHabitsScore').textContent=`${done} / ${titanHabitLabels.length}`;
- el('titanDayLabel').textContent=`${titanDays[day]} · ${d}`;
- el('titanProgressText').textContent=Math.round(done/titanHabitLabels.length*100)+'%';
- el('titanProgressBar').style.width=done/titanHabitLabels.length*100+'%';
- el('titanHabitsList').innerHTML=titanHabitLabels.map((name,i)=>`<label class="titan-check"><input type="checkbox" data-titan-habit="${i}" ${logs[i]===true?'checked':''}><span>${esc(name)}</span></label>`).join('');
- el('titanWorkoutTitle').textContent=plan.name;
- el('titanWorkoutCaption').textContent=`${titanDays[day]} · ${plan.kind==='راحة'?'يوم استشفاء':plan.kind==='مشي'?`المشي التدريجي ${titanWalkTarget()} دقيقة`:'ابدأ بمجموعتين لكل تمرين في الأسبوع الأول'}`;
- el('titanExercises').innerHTML=plan.kind==='A'||plan.kind==='B'?titanExercises[plan.kind].map(([name,n])=>`<div class="titan-exercise"><strong>${esc(name)}</strong><small>${esc(n)}</small></div>`).join(''):`<p class="titan-hint">${plan.kind==='راحة'?'راحة ونوم واهتمام بالتغذية.':'مشي سريع حسب قدرتك. تقدر تقسم مدة المشي على مرتين.'}</p>`;
- el('titanWalkMinutes').value=activity.walk??'';
- el('titanWorkoutComplete').textContent=activity.complete?'✓ النشاط متسجل — اضغط للتراجع':'✓ تسجيل النشاط كمكتمل';
- el('titanWorkoutComplete').classList.toggle('is-complete',!!activity.complete);
- el('titanFoodEntries').innerHTML=foods.slice().reverse().map(x=>`<div class="titan-entry"><span>${esc(x.name)} · ${x.calories} kcal · ${x.protein}g بروتين</span><button type="button" data-titan-food-del="${esc(x.id)}" aria-label="حذف">×</button></div>`).join('')||'<p class="titan-hint">مفيش وجبات مسجلة للتاريخ ده.</p>';
- el('titanProteinDay').textContent=`بروتين اليوم المقترح (${titanDays[day]}): ${titanProtein[day]}`;
- el('titanWeightHistory').innerHTML=state.body.filter(x=>x.date===d).map(x=>`<div class="titan-entry"><span>${x.bodyWeight} كجم ${x.waist?`· محيط البطن ${x.waist} سم`:''}</span><button type="button" data-titan-weight-del="${esc(x.id)}" aria-label="حذف">×</button></div>`).join('')||'<p class="titan-hint">مفيش وزن مسجل في اليوم ده.</p>';
- el('titanRoutine').innerHTML=titanRoutine.map(([time,what])=>`<div><time>${time}</time><span>${what}</span></div>`).join('');
- el('titanWeek').innerHTML=[6,0,1,2,3,4,5].map(w=>`<div class="${day===w?'selected':''}"><b>${titanDays[w]}</b><span>${titanPlan[w].name}</span><small>${titanPlan[w].kind==='مشي'?`مشي ${titanWalkTarget()} د`:titanPlan[w].kind==='راحة'?'تعافي':'مقاومة'}</small></div>`).join('');
-}
-titanDateInput.addEventListener('change',e=>{if(/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)){titanDate=titanClampDate(e.target.value);renderTitan()}});
-el('titanPrevDate').onclick=()=>{titanDate=titanClampDate(addDays(titanDate,-1));renderTitan()};
-el('titanNextDate').onclick=()=>{titanDate=titanClampDate(addDays(titanDate,1));renderTitan()};
-el('titanToday').onclick=()=>{titanDate=titanClampDate(today());renderTitan()};
-el('titanHabitsList').addEventListener('change',e=>{const box=e.target.closest('[data-titan-habit]');if(!box)return;state.titan01.habits[titanDate]||={};state.titan01.habits[titanDate][box.dataset.titanHabit]=box.checked;if(save())renderTitan()});
-el('titanClearHabits').onclick=()=>{if(!confirm('تصفير تسجيلات العادات للتاريخ ده فقط؟'))return;delete state.titan01.habits[titanDate];if(save())renderTitan()};
-el('titanWorkoutComplete').onclick=()=>{state.titan01.activity[titanDate]||={};const record=state.titan01.activity[titanDate];record.complete=!record.complete;const walk=el('titanWalkMinutes').value;record.walk=walk===''?null:Math.max(0,Math.min(300,Number(walk)||0));state.finished[titanDate]=record.complete;if(save()){renderTitan();renderHabits();renderReports()}};
-el('titanWalkMinutes').addEventListener('change',e=>{const v=e.target.value;if(v!==''&&(!Number.isFinite(+v)||+v<0||+v>300)){alert('أدخل مدة بين 0 و300 دقيقة');return}state.titan01.activity[titanDate]||={};state.titan01.activity[titanDate].walk=v===''?null:+v;save()});
-el('titanWaterAdd').onclick=()=>{state.water.push({id:id(),date:titanDate,amount:250});if(save()){renderTitan();renderHealth()}};
-el('titanWaterUndo').onclick=()=>{const i=state.water.findLastIndex(x=>x.date===titanDate&&x.amount===250);if(i<0){alert('مفيش إضافة 250 مل للتراجع عنها.');return}state.water.splice(i,1);if(save()){renderTitan();renderHealth()}};
-el('titanFoodForm').onsubmit=e=>{e.preventDefault();const calories=Number(el('titanFoodCalories').value),protein=Number(el('titanFoodProtein').value||0),name=el('titanFoodName').value.trim();if(!name||!Number.isFinite(calories)||calories<0||!Number.isFinite(protein)||protein<0)return;state.foods.push({id:id(),date:titanDate,name,calories,protein});if(save()){e.target.reset();renderTitan();renderHealth()}};
-el('titanFoodEntries').onclick=e=>{const b=e.target.closest('[data-titan-food-del]');if(!b)return;state.foods=state.foods.filter(x=>x.id!==b.dataset.titanFoodDel);if(save()){renderTitan();renderHealth()}};
-el('titanWeightForm').onsubmit=e=>{e.preventDefault();const bodyWeight=Number(el('titanWeightInput').value),waist=el('titanWaistInput').value;if(!Number.isFinite(bodyWeight)||bodyWeight<25||bodyWeight>300)return;let entry={id:id(),date:titanDate,bodyWeight};if(waist!==''){entry.waist=Number(waist);if(!Number.isFinite(entry.waist)||entry.waist<30||entry.waist>250)return}state.body.push(entry);if(save()){e.target.reset();renderTitan();renderHealth()}};
-el('titanWeightHistory').onclick=e=>{const b=e.target.closest('[data-titan-weight-del]');if(!b)return;if(!confirm('حذف قياس الوزن ده؟'))return;state.body=state.body.filter(x=>x.id!==b.dataset.titanWeightDel);if(save()){renderTitan();renderHealth()}};
-el('titanSleepForm').onsubmit=e=>{e.preventDefault();const hours=Number(el('titanSleepInput').value);if(!Number.isFinite(hours)||hours<0||hours>24)return;state.sleep[titanDate]=hours;if(save()){renderTitan();renderHabits()}};
-// Keep TITAN display current after changes from the older site forms.
-const titanOldRenderHealth=renderHealth;
-renderHealth=function(){titanOldRenderHealth();renderTitan()};
-renderTitan();
+function exportJson(){try{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json;charset=utf-8'});const a=document.createElement('a');const url=URL.createObjectURL(blob);a.href=url;a.download=`LEITH-backup-${today()}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}catch{alert('تعذر تجهيز الملف الاحتياطي.')}}
+$('exportBtn').onclick=exportJson;$('reportExport').onclick=exportJson;
+$('importFile').addEventListener('change',async e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ try{const input=JSON.parse(await file.text());if(!input||typeof input!=='object'||!Array.isArray(input.finance)||!Array.isArray(input.time)||!Array.isArray(input.habits)||input.version!==1)throw Error('Wrong format');if(!confirm('استيراد النسخة هيستبدل بيانات LEITH الحالية على المتصفح ده. اتأكد إنك صدّرت نسخة من بياناتك الأول. تكمل؟'))return;localStorage.setItem(BACKUP_KEY,localStorage.getItem(STORAGE_KEY)||'');localStorage.setItem(STORAGE_KEY,JSON.stringify(input));location.reload()}catch{alert('ملف غير صالح أو مش نسخة LEITH متوافقة. ما اتغيرتش البيانات.')}finally{e.target.value=''}
+});
+/* Routing: ONLY seven visible destinations. Legacy links redirect safely. */
+const routes=['leith','rizq','idris','reda','noor','atlas','reports'];
+const aliases={ceo:'leith','leith-ai':'leith',briefing:'leith',tasks:'leith',goals:'leith',time:'leith',health:'atlas',faith:'noor',mind:'idris',finance:'rizq',habits:'reda',vision:'leith',library:'leith',memory:'leith'};
+function route(){let name=decodeURIComponent(location.hash.replace(/^#/,''))||'leith';name=aliases[name]||name;if(!routes.includes(name))name='leith';document.querySelectorAll('.view').forEach(e=>e.classList.toggle('active',e.id===name));document.querySelectorAll('[data-nav]').forEach(e=>{const active=e.dataset.nav===name;e.classList.toggle('active',active);if(active)e.setAttribute('aria-current','page');else e.removeAttribute('aria-current')});txt('topTitle',name.toUpperCase());closeNav();window.scrollTo({top:0,behavior:'instant'});}
+const nav=$('sidebar'),veil=$('navOverlay');
+function openNav(){nav.classList.add('open');veil.hidden=false;$('menuBtn').setAttribute('aria-expanded','true');document.body.style.overflow='hidden'}
+function closeNav(){nav.classList.remove('open');veil.hidden=true;$('menuBtn').setAttribute('aria-expanded','false');document.body.style.overflow=''}
+$('menuBtn').onclick=openNav;$('closeNav').onclick=closeNav;veil.onclick=closeNav;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNav()});
+addEventListener('hashchange',()=>{route();renderAll()});
+/* Passcode screen is a UI convenience, not security. */
+function unlock(){ $('access').hidden=true;try{sessionStorage.setItem('leith_unlocked_v4','yes')}catch{}}
+try{if(sessionStorage.getItem('leith_unlocked_v4')==='yes')unlock()}catch{}
+$('accessForm').onsubmit=e=>{e.preventDefault();if($('accessPass').value===PASS){$('accessError').textContent='';unlock()}else{$('accessError').textContent='رمز غير صحيح. حاول تاني.';$('accessPass').value=''}};
+/* 1,440 MINUTES + TASKS in LEITH home */
+const deptLabel={health:'ATLAS',faith:'NOOR',mind:'IDRIS',finance:'RIZQ',recovery:'REDA',other:'عام',vision:'أهداف'};
+function renderTime(){const rows=state.time.filter(x=>x.date===today()),used=sum(rows,'minutes');txt('timeRecorded',number(used));txt('timeNotLogged',number(Math.max(0,1440-used)));$('homeTimeBar').style.width=Math.min(100,used/1440*100)+'%';$('timeLog').innerHTML=rows.slice(-3).reverse().map(x=>`<div class="log-row"><span>${esc(deptLabel[x.dept]||x.dept||'أخرى')} · ${number(x.minutes)} دقيقة</span><button type="button" data-time-delete="${esc(x.id)}" aria-label="حذف تسجيل وقت">×</button></div>`).join('')}
+$('timeForm').onsubmit=e=>{e.preventDefault();const minutes=Number($('timeMinutes').value);const used=sum(state.time.filter(x=>x.date===today()),'minutes');if(!Number.isFinite(minutes)||minutes<=0||minutes>1440||minutes+used>1440){alert('المجموع المسجل في نفس اليوم مينفعش يتعدّى 1,440 دقيقة.');return}state.time.push({id:uid(),date:today(),dept:$('timeCategory').value,minutes,note:''});if(save()){e.target.reset();renderAll()}};
+$('timeLog').onclick=e=>{const btn=e.target.closest('[data-time-delete]');if(!btn)return;state.time=state.time.filter(x=>String(x.id)!==btn.dataset.timeDelete);if(save())renderAll()};
+function renderTasks(){const tasks=state.tasks,done=tasks.filter(x=>x.done).length,open=tasks.filter(x=>!x.done),due=open.filter(x=>!x.date||x.date<=today());txt('taskCount',`${done} / ${tasks.length}`);txt('briefOpenTasks',open.length);$('taskSummary').innerHTML=`<span><b>${open.length}</b> مهام مفتوحة</span><span><b>${due.length}</b> بدون موعد لاحق</span><span><b>${done}</b> منجزة إجمالًا</span>`;$('taskList').innerHTML=tasks.length?tasks.slice().sort((a,b)=>Number(!!a.done)-Number(!!b.done)).map(x=>`<div class="task-row"><label><input type="checkbox" data-task-check="${esc(x.id)}" ${x.done?'checked':''}><span class="${x.done?'done-text':''}">${esc(x.title||'مهمة')}</span></label><small class="dept-note">${esc(deptLabel[x.dept]||x.dept||'عام')}</small><button class="delete" type="button" aria-label="حذف" data-task-del="${esc(x.id)}">×</button></div>`).join(''):'<p class="empty">مفيش مهام مسجلة. ابدأ بأول مهمة في يومك.</p>'}
+$('taskForm').onsubmit=e=>{e.preventDefault();const title=$('taskTitle').value.trim();if(!title)return;state.tasks.push({id:uid(),title,date:today(),dept:$('taskDept').value,done:false,priority:'normal'});if(save()){e.target.reset();renderAll()}};
+$('taskList').onchange=e=>{const x=e.target.closest('[data-task-check]');if(!x)return;const task=state.tasks.find(t=>String(t.id)===x.dataset.taskCheck);if(!task)return;task.done=x.checked;save();renderAll()};
+$('taskList').onclick=e=>{const x=e.target.closest('[data-task-del]');if(!x)return;if(!confirm('حذف المهمة؟'))return;state.tasks=state.tasks.filter(t=>String(t.id)!==x.dataset.taskDel);if(save())renderAll()};
+/* RIZQ */
+function financeTotals(){const income=sum(state.finance.filter(x=>x.type==='income'),'amount'),expense=sum(state.finance.filter(x=>x.type==='expense'),'amount'),saving=sum(state.finance.filter(x=>x.type==='saving'),'amount');return {income,expense,saving,balance:income-expense-saving}}
+function renderRizq(){const f=financeTotals();txt('rizqIncome',money(f.income));txt('rizqExpense',money(f.expense));txt('rizqSavings',money(f.saving));txt('rizqBalance',money(f.balance));txt('homeRizq',state.finance.length?`صافي العمليات: ${money(f.balance)} ج.م`:'سجّل أول عملية مالية');$('financeList').innerHTML=state.finance.length?state.finance.slice(-25).reverse().map(x=>`<div class="record-line"><span><b>${x.type==='income'?'دخل':x.type==='expense'?'مصروف':'ادخار'} · ${money(x.amount)} ج.م</b><small>${esc(x.note||'')} · ${esc(x.date||'')}</small></span><button type="button" aria-label="حذف العملية" data-fin-del="${esc(x.id)}">×</button></div>`).join(''):'<p class="empty">مفيش عمليات مالية مسجلة لسه.</p>'}
+$('financeForm').onsubmit=e=>{e.preventDefault();const amount=Number($('financeAmount').value),note=$('financeNote').value.trim();if(!Number.isFinite(amount)||amount<=0||!note)return;state.finance.push({id:uid(),date:today(),type:$('financeType').value,amount,note});if(save()){e.target.reset();renderAll()}};
+$('financeList').onclick=e=>{const btn=e.target.closest('[data-fin-del]');if(!btn)return;if(!confirm('حذف العملية المالية؟'))return;state.finance=state.finance.filter(x=>String(x.id)!==btn.dataset.finDel);if(save())renderAll()};
+/* IDRIS */
+const roadmap=[['xray','أجهزة الأشعة','X-ray · CT · MRI · Ultrasound'],['icu','أجهزة الرعاية','Patient Monitor · Ventilator · Infusion Pump · Defibrillator'],['electric','الكهرباء والإلكترونيات','Voltage · Current · Circuits · Power Supplies'],['maintenance','صيانة الأجهزة الطبية','Preventive Maintenance · Troubleshooting · Service Manuals']];
+function renderIdris(){const mins=sum(state.study.filter(x=>x.date===today()),'minutes');txt('idrisToday',number(mins));txt('idrisSessions',state.study.length);txt('briefStudy',`${number(mins)} د`);txt('homeIdris',mins?`${number(mins)} دقيقة مذاكرة النهارده`:'المذاكرة تبدأ بخطوة');$('roadmapList').innerHTML=roadmap.map(([id,label,eng])=>`<div class="roadmap-row"><label><input type="checkbox" data-roadmap="${id}" ${state.learningRoadmap[id]?'checked':''}><span><b>${label}</b><small dir="ltr">${eng}</small></span></label></div>`).join('');$('studyLog').innerHTML=state.study.length?state.study.slice(-8).reverse().map(x=>`<div class="record-line"><span>${esc(x.track||'مذاكرة')} — ${number(x.minutes)} دقيقة<small>${esc(x.note||'')} · ${esc(x.date||'')}</small></span><button type="button" data-study-del="${esc(x.id)}" aria-label="حذف الجلسة">×</button></div>`).join(''):'<p class="empty">لسه مفيش جلسات مذاكرة مسجلة.</p>'}
+$('roadmapList').onchange=e=>{const box=e.target.closest('[data-roadmap]');if(!box)return;state.learningRoadmap[box.dataset.roadmap]=box.checked;save();renderAll()};
+$('studyForm').onsubmit=e=>{e.preventDefault();const minutes=Number($('studyMinutes').value);if(!Number.isFinite(minutes)||minutes<1||minutes>1440)return;state.study.push({id:uid(),date:today(),track:$('studyTrack').value,minutes,note:$('studyNotes').value.trim()});if(save()){e.target.reset();renderAll()}};
+$('studyLog').onclick=e=>{const b=e.target.closest('[data-study-del]');if(!b)return;if(!confirm('حذف جلسة المذاكرة؟'))return;state.study=state.study.filter(s=>String(s.id)!==b.dataset.studyDel);if(save())renderAll()};
+/* REDA */
+function renderReda(){const day=today();const completed=state.habits.filter(h=>!!state.habitChecks[day]?.[h]).length;txt('redaHabitCount',`${completed} / ${state.habits.length}`);txt('homeReda',state.redaJournal[day]?.mood?'تم تسجيل مزاج اليوم':'مساحتك اليومية');$('habitList').innerHTML=state.habits.map((h,i)=>`<div class="habit-row"><label><input type="checkbox" data-habit="${i}" ${state.habitChecks[day]?.[h]?'checked':''}><span>${esc(h)}</span></label><button class="delete" type="button" data-habit-del="${i}" aria-label="حذف العادة">×</button></div>`).join('')||'<p class="empty">أضف عادة بتحب تتابعها.</p>';const rec=state.redaJournal[day]||{};$('redaMood').value=rec.mood||'';$('redaGratitude').value=rec.gratitude||'';$('redaNote').value=rec.note||'';txt('redaSaved',rec.updated?'آخر حفظ لمراجعة اليوم: '+rec.updated:'مفيش مراجعة محفوظة لليوم لسه.')}
+$('habitList').onchange=e=>{const b=e.target.closest('[data-habit]');if(!b)return;const h=state.habits[Number(b.dataset.habit)];if(!h)return;state.habitChecks[today()]||={};state.habitChecks[today()][h]=b.checked;save();renderAll()};
+$('habitList').onclick=e=>{const b=e.target.closest('[data-habit-del]');if(!b)return;if(!confirm('حذف العادة من قائمة المتابعة؟'))return;state.habits.splice(Number(b.dataset.habit),1);save();renderAll()};
+$('habitForm').onsubmit=e=>{e.preventDefault();const h=$('habitName').value.trim();if(!h||state.habits.includes(h))return;state.habits.push(h);if(save()){e.target.reset();renderAll()}};
+$('redaForm').onsubmit=e=>{e.preventDefault();state.redaJournal[today()]={mood:$('redaMood').value,gratitude:$('redaGratitude').value.trim(),note:$('redaNote').value.trim(),updated:new Date().toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})};if(save())renderAll()};
+/* NOOR — Daily prayers, adhkar and Juz Amma (78..114). */
+const prayers=['الفجر','الظهر','العصر','المغرب','العشاء'];
+const worship=['قرآن','أذكار الصباح','أذكار المساء'];
+const surahs=['النبأ','النازعات','عبس','التكوير','الانفطار','المطففين','الانشقاق','البروج','الطارق','الأعلى','الغاشية','الفجر','البلد','الشمس','الليل','الضحى','الشرح','التين','العلق','القدر','البينة','الزلزلة','العاديات','القارعة','التكاثر','العصر','الهمزة','الفيل','قريش','الماعون','الكوثر','الكافرون','النصر','المسد','الإخلاص','الفلق','الناس'];
+let noorDate=today();
+function renderNoor(){const day=noorDate;$('noorDate').value=day;const prayerData=state.prayers[day]||{},faithData=state.faith[day]||{},count=prayers.filter(x=>prayerData[x]===true).length;txt('prayerCount',`${count} / 5`);$('prayerList').innerHTML=prayers.map(x=>`<div class="prayer-row"><label><input type="checkbox" data-prayer="${x}" ${prayerData[x]?'checked':''}><span>صلاة ${x}</span></label></div>`).join('');$('faithList').innerHTML=worship.map(x=>`<div class="prayer-row"><label><input type="checkbox" data-faith="${x}" ${faithData[x]?'checked':''}><span>${x}</span></label></div>`).join('');const n=surahs.filter((_,i)=>state.juzAmma[String(78+i)]).length;txt('juzCount',`${n} / 37`);$('juzBar').style.width=(n/37*100)+'%';$('juzList').innerHTML=surahs.map((s,i)=>{const id=String(i+78);return `<div class="surah-row"><label><input type="checkbox" data-surah="${id}" ${state.juzAmma[id]?'checked':''}><strong>سورة ${s}</strong></label><span class="surah-number">${id}</span></div>`}).join('');txt('briefPrayers',`${prayers.filter(x=>!!state.prayers[today()]?.[x]).length}/5`);txt('homeNoor',`${n} من 37 سورة محفوظة حسب تسجيلاتك`)}
+$('noorDate').onchange=e=>{if(validDate(e.target.value)){noorDate=e.target.value;renderNoor()}};
+$('noorPrev').onclick=()=>{noorDate=shiftDate(noorDate,-1);renderNoor()};
+$('noorNext').onclick=()=>{noorDate=shiftDate(noorDate,1);renderNoor()};
+$('noorToday').onclick=()=>{noorDate=today();renderNoor()};
+$('prayerList').onchange=e=>{const b=e.target.closest('[data-prayer]');if(!b)return;state.prayers[noorDate]||={};state.prayers[noorDate][b.dataset.prayer]=b.checked;if(save())renderAll()};
+$('faithList').onchange=e=>{const b=e.target.closest('[data-faith]');if(!b)return;state.faith[noorDate]||={};state.faith[noorDate][b.dataset.faith]=b.checked;if(save())renderAll()};
+$('juzList').onchange=e=>{const b=e.target.closest('[data-surah]');if(!b)return;state.juzAmma[b.dataset.surah]=b.checked;if(save())renderAll()};
+/* ATLAS — user-specified TITAN-01 plan: 2026-12-01 .. 2027-01-01. */
+const PLAN_START='2026-12-01',PLAN_END='2027-01-01';
+const clampAtlas=d=>d<PLAN_START?PLAN_START:d>PLAN_END?PLAN_END:d;
+let atlasDate=clampAtlas(today());
+const atlasWeekPlan={6:{name:'مقاومة A',kind:'A'},0:{name:'مشي سريع',kind:'walk'},1:{name:'مقاومة B',kind:'B'},2:{name:'مشي سريع',kind:'walk'},3:{name:'مقاومة A',kind:'A'},4:{name:'مشي وتحمل',kind:'walk'},5:{name:'راحة واستشفاء',kind:'rest'}};
+const atlasExercises={A:[['Leg Press','3 × 12'],['Chest Press','3 × 12'],['Lat Pulldown','3 × 12'],['Glute Bridge','3 × 15'],['Dead Bug','3 × 8 لكل جانب']],B:[['Incline Push-ups','3 × 10'],['Seated Row','3 × 12'],['Leg Curl','3 × 12'],['Step-ups','3 × 8 لكل رجل'],['Calf Raises','3 × 15'],['Plank','3 × 20 ثانية']]};
+const atlasHabits=['الالتزام بالوجبات','بدون سكر مضاف وحلويات','بدون مقليات ومعجنات','شرب مياه كافية','التمرين أو الراحة المقررة','النوم 8 ساعات','تناول الخضار والفاكهة'];
+const proteins={6:'فراخ',0:'سمك',1:'فول وبيض',2:'لحمة أو كفتة',3:'فراخ',4:'كبدة',5:'عدس وبيض أو سمك'};
+const routine=[['07:00','الاستيقاظ وشرب المياه'],['07:30','مشي خفيف 10 دقائق'],['08:00','الفطار'],['12:00','ثمرة فاكهة'],['15:30','التمرين في أيام التدريب'],['17:00','الغداء'],['20:00','العشاء'],['22:00','الاستعداد للنوم'],['23:00','النوم حتى 07:00']];
+const atlasDayIndex=d=>Math.floor((new Date(`${d}T12:00:00`)-new Date(`${PLAN_START}T12:00:00`))/86400000);
+const atlasWalkGoal=d=>[20,25,35,45][Math.min(3,Math.max(0,Math.floor(atlasDayIndex(d)/7)))];
+function renderAtlas(){const d=atlasDate,weekDay=new Date(`${d}T12:00:00`).getDay(),plan=atlasWeekPlan[weekDay],habits=state.titan01.habits[d]||{},act=state.titan01.activity[d]||{};$('atlasDate').value=d;txt('atlasDay',dailyDate(d));txt('atlasTrainingTitle',plan.name);txt('atlasWalkTarget',plan.kind==='walk'?`${atlasWalkGoal(d)} دقيقة مشي`:plan.kind==='rest'?'REST DAY':'FULL BODY');txt('atlasTrainingHelp',plan.kind==='walk'?`هدف المشي التدريجي للأسبوع: ${atlasWalkGoal(d)} دقيقة حسب قدرتك، وممكن تقسمها مرتين.`:plan.kind==='rest'?'يوم راحة. اهتم بالنوم والتغذية، والمشي الخفيف اختياري.':'مقاومة بأوزان متوسطة، وبدون الوصول للفشل العضلي.');$('atlasExercises').innerHTML=plan.kind==='A'||plan.kind==='B'?atlasExercises[plan.kind].map(([name,sets])=>`<div class="roadmap-row"><span><b dir="ltr">${name}</b></span><span class="badge">${sets}</span></div>`).join(''):'<p class="empty">مفيش تمرين حديد مقرر النهارده.</p>';$('atlasWalkMinutes').value=act.walk??'';$('atlasWorkoutDone').checked=!!act.complete;const done=atlasHabits.filter((_,i)=>habits[i]===true).length;txt('atlasHabitCount',`${done} / ${atlasHabits.length}`);$('atlasHabitBar').style.width=(done/atlasHabits.length*100)+'%';$('atlasHabitList').innerHTML=atlasHabits.map((x,i)=>`<div class="habit-row"><label><input type="checkbox" data-atlas-habit="${i}" ${habits[i]?'checked':''}><span>${esc(x)}</span></label></div>`).join('');const water=sum(state.water.filter(x=>x.date===d),'amount');txt('atlasWater',(water/1000).toFixed(2)+' L');$('atlasWaterBar').style.width=Math.min(100,water/2500*100)+'%';const sleep=state.sleep[d];txt('atlasSleep',sleep==null?'—':`${sleep} h`);$('atlasSleepHours').value=sleep??'';const weights=state.body.filter(x=>x.date<=d).sort((a,b)=>String(b.date).localeCompare(String(a.date)));txt('atlasWeight',weights.length?number(weights[0].bodyWeight):'—');$('atlasWeightList').innerHTML=state.body.filter(x=>x.date===d).slice().reverse().map(x=>`<div class="record-line"><span>${number(x.bodyWeight)} كجم${x.waist!=null?' · محيط البطن '+number(x.waist)+' سم':''}</span><button type="button" data-weight-del="${esc(x.id)}" aria-label="حذف القياس">×</button></div>`).join('')||'<p class="empty">لسه مفيش قياس وزن مسجل للتاريخ ده.</p>';const food=state.foods.filter(x=>x.date===d),cal=sum(food,'calories'),pro=sum(food,'protein');txt('atlasFoodTotal',food.length?`${number(cal)} kcal · ${number(pro)}g بروتين`:'غير مسجل');$('atlasFoodList').innerHTML=food.slice().reverse().map(x=>`<div class="record-line"><span>${esc(x.name)} — ${number(x.calories)} kcal<small>${number(x.protein)} جم بروتين</small></span><button type="button" data-food-del="${esc(x.id)}" aria-label="حذف الوجبة">×</button></div>`).join('')||'<p class="empty">لسه مفيش وجبات مسجلة للتاريخ ده.</p>';txt('atlasProtein',`بروتين الغداء المقترح ليوم ${dayName(d)}: ${proteins[weekDay]}`);$('atlasRoutine').innerHTML=routine.map(([time,name])=>`<div><time>${time}</time><span>${name}</span></div>`).join('');$('atlasWeek').innerHTML=[6,0,1,2,3,4,5].map(w=>`<div class="${weekDay===w?'today-row':''}"><b>${['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'][w]}</b><span>${atlasWeekPlan[w].name}</span></div>`).join('');txt('homeAtlas',weights.length?`آخر وزن مسجل: ${number(weights[0].bodyWeight)} كجم`:'الخطة: 1 ديسمبر — 1 يناير')}
+$('atlasDate').onchange=e=>{if(validDate(e.target.value)){atlasDate=clampAtlas(e.target.value);renderAtlas()}};
+$('atlasPrev').onclick=()=>{atlasDate=clampAtlas(shiftDate(atlasDate,-1));renderAtlas()};
+$('atlasNext').onclick=()=>{atlasDate=clampAtlas(shiftDate(atlasDate,1));renderAtlas()};
+$('atlasToday').onclick=()=>{atlasDate=clampAtlas(today());renderAtlas()};
+$('atlasHabitList').onchange=e=>{const b=e.target.closest('[data-atlas-habit]');if(!b)return;state.titan01.habits[atlasDate]||={};state.titan01.habits[atlasDate][b.dataset.atlasHabit]=b.checked;if(save())renderAll()};
+$('atlasWorkoutForm').onsubmit=e=>{e.preventDefault();const walk=$('atlasWalkMinutes').value;const amount=walk===''?null:Number(walk);if(amount!==null&&(!Number.isFinite(amount)||amount<0||amount>300)){alert('اكتب مدة مشي صحيحة من 0 إلى 300 دقيقة');return}state.titan01.activity[atlasDate]={...state.titan01.activity[atlasDate],walk:amount,complete:$('atlasWorkoutDone').checked};state.finished[atlasDate]=$('atlasWorkoutDone').checked;if(save())renderAll()};
+$('waterPlus').onclick=()=>{state.water.push({id:uid(),date:atlasDate,amount:250});if(save())renderAll()};
+$('waterUndo').onclick=()=>{let i=-1;for(let j=state.water.length-1;j>=0;j--)if(state.water[j].date===atlasDate&&Number(state.water[j].amount)===250){i=j;break}if(i<0){alert('مفيش إضافة 250 مل للتراجع عنها في اليوم ده');return}state.water.splice(i,1);if(save())renderAll()};
+$('atlasSleepForm').onsubmit=e=>{e.preventDefault();const hours=Number($('atlasSleepHours').value);if(!Number.isFinite(hours)||hours<0||hours>24)return;state.sleep[atlasDate]=hours;if(save())renderAll()};
+$('atlasWeightForm').onsubmit=e=>{e.preventDefault();const bodyWeight=Number($('atlasWeightInput').value),waistText=$('atlasWaistInput').value;if(!Number.isFinite(bodyWeight)||bodyWeight<25||bodyWeight>300)return;const r={id:uid(),date:atlasDate,bodyWeight};if(waistText!==''){const waist=Number(waistText);if(!Number.isFinite(waist)||waist<30||waist>250)return;r.waist=waist}state.body.push(r);if(save()){e.target.reset();renderAll()}};
+$('atlasWeightList').onclick=e=>{const b=e.target.closest('[data-weight-del]');if(!b)return;if(!confirm('حذف قياس الوزن؟'))return;state.body=state.body.filter(x=>String(x.id)!==b.dataset.weightDel);if(save())renderAll()};
+$('atlasFoodForm').onsubmit=e=>{e.preventDefault();const name=$('atlasFoodName').value.trim(),calories=Number($('atlasFoodCalories').value),protein=Number($('atlasFoodProtein').value);if(!name||!Number.isFinite(calories)||calories<0||!Number.isFinite(protein)||protein<0)return;state.foods.push({id:uid(),date:atlasDate,name,calories,protein});if(save()){e.target.reset();renderAll()}};
+$('atlasFoodList').onclick=e=>{const b=e.target.closest('[data-food-del]');if(!b)return;state.foods=state.foods.filter(x=>String(x.id)!==b.dataset.foodDel);if(save())renderAll()};
+/* REPORTS: transparently distinguish records vs real-world activity. */
+function renderReports(){const day=today(),open=state.tasks.filter(x=>!x.done).length,completed=state.tasks.filter(x=>x.done).length,minutes=sum(state.time.filter(x=>x.date===day),'minutes'),prayerCount=prayers.filter(x=>state.prayers[day]?.[x]===true).length,study=sum(state.study.filter(x=>x.date===day),'minutes'),finance=financeTotals(),habitCount=state.habits.filter(h=>!!state.habitChecks[day]?.[h]).length,water=sum(state.water.filter(x=>x.date===day),'amount');const stats=[['وقت مسجل اليوم',`${number(minutes)} د`,'من 1,440 دقيقة'],['مهام مكتملة',`${completed} / ${state.tasks.length}`,'إجمالي المهام'],['الصلاة المسجلة اليوم',`${prayerCount} / 5`,'غير المسجل مش معناه لم تُصلّ'],['المذاكرة المسجلة اليوم',`${number(study)} د`,'جلسات مسجلة']];$('reportStats').innerHTML=stats.map(([title,val,desc])=>`<article class="stat"><small>${esc(title)}</small><strong>${esc(val)}</strong><em>${esc(desc)}</em></article>`).join('');const sections=[['RIZQ',`${money(finance.balance)} ج.م — صافي العمليات`],['IDRIS',`${number(study)} دقيقة مذاكرة اليوم`],['REDA',`${habitCount} / ${state.habits.length} عادة مسجلة`],['NOOR',`${prayerCount} / 5 صلاة مسجلة`],['ATLAS',`${number(water)} مل مياه مسجلة اليوم`]];$('reportDepartments').innerHTML=sections.map(([name,val])=>`<div><b>${name}</b><small>${val}</small></div>`).join('');$('reportBars').innerHTML=Array.from({length:7},(_,i)=>{const d=shiftDate(day,i-6),val=sum(state.time.filter(x=>x.date===d),'minutes');return `<div class="report-bar"><small>${d.slice(5)}</small><div class="line"><i style="width:${Math.min(100,Math.max(0,val/1440*100))}%"></i></div><small>${number(val)} د</small></div>`}).join('');const model=`التاريخ: ${dailyDate(day)}.\nالمهام: ${open} مفتوحة و${completed} مكتملة من إجمالي سجلك.\nالوقت: ${number(minutes)} دقيقة مسجلة، والباقي ${number(Math.max(0,1440-minutes))} دقيقة غير مسجلة.\nNOOR: ${prayerCount} من 5 صلوات محددة في السجل.\nIDRIS: ${number(study)} دقيقة مذاكرة مسجلة.\nATLAS: ${(water/1000).toFixed(2)} لتر مياه مسجلة.\n\nده تقرير من السجل المحلي فقط، وعدم التسجيل مش معناه إنك ما عملتش النشاط.`;txt('reportNarrative',model);txt('homeReportText',`${open} مهام مفتوحة · ${number(minutes)} دقيقة مسجلة · ${prayerCount}/5 صلوات مسجلة.`)}
+function renderGreeting(){const hour=new Date().getHours();const greet=hour<12?'صباح الخير':hour<18?'مساء الخير':'أهلًا بيك';txt('greeting',`${greet}، يوسف`);const goals=Array.isArray(state.goals)?state.goals.length:0;const tasks=state.tasks.filter(x=>!x.done).length;txt('briefText',`قدامك ${tasks} مهمة مفتوحة${goals?'، و'+goals+' هدف مسجل':''}. سجّل يومك في الإدارات وشوف تقدمك من غير أرقام متخيلة.`)}
+function renderAll(){renderGreeting();renderTime();renderTasks();renderRizq();renderIdris();renderReda();renderNoor();renderAtlas();renderReports()}
+route();renderAll();if(readOnly)status('⚠️ النسخة القديمة غير مقروءة — الحفظ متوقف',true);
