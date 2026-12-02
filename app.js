@@ -27,16 +27,17 @@ if(Array.isArray(state.juzAmma)){const previous=state.juzAmma;state.juzAmma={};p
 for(const k of ['prayers','faith','sleep','habitChecks','finished','juzAmma','redaJournal','learningRoadmap']) if(!state[k]||typeof state[k]!=='object'||Array.isArray(state[k]))state[k]={};
 if(!state.titan01||typeof state.titan01!=='object')state.titan01={};
 for(const k of ['habits','activity'])if(!state.titan01[k]||typeof state.titan01[k]!=='object')state.titan01[k]={};
+let lastSavedSnapshot=JSON.parse(JSON.stringify(state));
 function status(t,bad=false){const e=$('saveStatus');if(e){e.textContent=t;e.classList.toggle('error',bad)}}
 function save(){
  if(readOnly){status('تعذر قراءة البيانات القديمة — لن نستبدلها',true);alert('البيانات المحلية القديمة غير قابلة للقراءة. لن نكتب فوقها حفاظًا عليها. صدّر نسخة من المتصفح قبل أي تغيير.');return false}
- try{const old=localStorage.getItem(STORAGE_KEY);if(old && old!==JSON.stringify(state)){try{localStorage.setItem(BACKUP_KEY,old)}catch(e){console.warn('Backup slot unavailable',e)}}localStorage.setItem(STORAGE_KEY,JSON.stringify(state));status('✓ البيانات محفوظة على جهازك');return true}catch(e){status('تعذر الحفظ — مساحة أو صلاحية المتصفح',true);alert('لم يتم حفظ التعديل. تأكد من مساحة المتصفح وإعدادات التخزين، وصدّر نسخة احتياطية.');return false}
+ try{const old=localStorage.getItem(STORAGE_KEY);if(old && old!==JSON.stringify(state)){try{localStorage.setItem(BACKUP_KEY,old)}catch(e){console.warn('Backup slot unavailable',e)}}localStorage.setItem(STORAGE_KEY,JSON.stringify(state));const currentSnapshot=JSON.parse(JSON.stringify(state));cloudRecordChange(lastSavedSnapshot,currentSnapshot);lastSavedSnapshot=currentSnapshot;status(cloud.uid&&cloud.ready?'✓ محفوظ محليًا — في انتظار المزامنة':'✓ البيانات محفوظة على جهازك');return true}catch(e){status('تعذر الحفظ — مساحة أو صلاحية المتصفح',true);alert('لم يتم حفظ التعديل. تأكد من مساحة المتصفح وإعدادات التخزين، وصدّر نسخة احتياطية.');return false}
 }
 function exportJson(){try{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json;charset=utf-8'});const a=document.createElement('a');const url=URL.createObjectURL(blob);a.href=url;a.download=`LEITH-backup-${today()}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}catch{alert('تعذر تجهيز الملف الاحتياطي.')}}
 $('exportBtn').onclick=exportJson;$('reportExport').onclick=exportJson;
 $('importFile').addEventListener('change',async e=>{
  const file=e.target.files?.[0];if(!file)return;
- try{const input=JSON.parse(await file.text());if(!input||typeof input!=='object'||!Array.isArray(input.finance)||!Array.isArray(input.time)||!Array.isArray(input.habits)||input.version!==1)throw Error('Wrong format');if(!confirm('استيراد النسخة هيستبدل بيانات LEITH الحالية على المتصفح ده. اتأكد إنك صدّرت نسخة من بياناتك الأول. تكمل؟'))return;localStorage.setItem(BACKUP_KEY,localStorage.getItem(STORAGE_KEY)||'');localStorage.setItem(STORAGE_KEY,JSON.stringify(input));location.reload()}catch{alert('ملف غير صالح أو مش نسخة LEITH متوافقة. ما اتغيرتش البيانات.')}finally{e.target.value=''}
+ try{const input=JSON.parse(await file.text());if(!input||typeof input!=='object'||!Array.isArray(input.finance)||!Array.isArray(input.time)||!Array.isArray(input.habits)||input.version!==1)throw Error('Wrong format');if(!confirm('استيراد النسخة هيستبدل بيانات LEITH الحالية على المتصفح ده. اتأكد إنك صدّرت نسخة من بياناتك الأول. تكمل؟'))return;localStorage.setItem(BACKUP_KEY,localStorage.getItem(STORAGE_KEY)||'');cloudRecordChange(lastSavedSnapshot,input);localStorage.setItem(STORAGE_KEY,JSON.stringify(input));location.reload()}catch{alert('ملف غير صالح أو مش نسخة LEITH متوافقة. ما اتغيرتش البيانات.')}finally{e.target.value=''}
 });
 /* Routing: ONLY seven visible destinations. Legacy links redirect safely. */
 const routes=['leith','rizq','idris','reda','noor','atlas','reports'];
@@ -121,3 +122,239 @@ function renderReports(){const day=today(),open=state.tasks.filter(x=>!x.done).l
 function renderGreeting(){const hour=new Date().getHours();const greet=hour<12?'صباح الخير':hour<18?'مساء الخير':'أهلًا بيك';txt('greeting',`${greet}، يوسف`);const goals=Array.isArray(state.goals)?state.goals.length:0;const tasks=state.tasks.filter(x=>!x.done).length;txt('briefText',`قدامك ${tasks} مهمة مفتوحة${goals?'، و'+goals+' هدف مسجل':''}. سجّل يومك في الإدارات وشوف تقدمك من غير أرقام متخيلة.`)}
 function renderAll(){renderGreeting();renderTime();renderTasks();renderRizq();renderIdris();renderReda();renderNoor();renderAtlas();renderReports()}
 route();renderAll();if(readOnly)status('⚠️ النسخة القديمة غير مقروءة — الحفظ متوقف',true);
+
+
+/* ───────── V5 SAFE CLOUD SYNC ─────────
+ * Existing local state is the always-on offline-first store.
+ * Supabase database is an opt-in authenticated replica.
+ * All edits are persisted locally, then queued as granular patches and sent
+ * with optimistic revision checks (RPC). Independent updates are rebased.
+ * No connection settings / no Internet -> local-only LEITH keeps running.
+ */
+const CLOUD_PROJECT_DEFAULT='https://gdngjpzkatjxzydxpqrm.supabase.co';
+const CLOUD_CONFIG_KEY='leith_cloud_public_config_v5';
+const CLOUD_QUEUE_PREFIX='leith_cloud_queue_v5_';
+const CLOUD_READY_PREFIX='leith_cloud_ready_v5_';
+const CLOUD_BASE_PREFIX='leith_cloud_last_remote_v5_';
+const CLOUD_PRELINK_BACKUP_PREFIX='leith_cloud_prelink_backup_v5_';
+const CLOUD_SDK_URL='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
+const copyData=x=>JSON.parse(JSON.stringify(x));
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const isObject=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+const cloud={client:null,uid:null,email:'',ready:false,busy:false,scheduled:false,pending:[],channel:null,timer:null,booting:false,initialized:false};
+let cloudPublicConfig={url:CLOUD_PROJECT_DEFAULT,key:''};
+try{cloudPublicConfig={...cloudPublicConfig,...JSON.parse(localStorage.getItem(CLOUD_CONFIG_KEY)||'{}')}}catch{}
+function cloudScope(){try{return new URL(cloudPublicConfig.url).hostname}catch{return 'unset'}}
+function cloudQueueKey(){return CLOUD_QUEUE_PREFIX+cloudScope()+'_'+cloud.uid}
+function cloudReadyKey(){return CLOUD_READY_PREFIX+cloudScope()+'_'+cloud.uid}
+function cloudBaseKey(){return CLOUD_BASE_PREFIX+cloudScope()+'_'+cloud.uid}
+function cloudPrelinkKey(){return CLOUD_PRELINK_BACKUP_PREFIX+cloudScope()+'_'+cloud.uid}
+function cloudPreservePrelink(){if(!cloud.uid)return;try{if(!localStorage.getItem(cloudPrelinkKey()))localStorage.setItem(cloudPrelinkKey(),JSON.stringify(state));$('cloudDownloadPrelink').hidden=false}catch(e){console.warn('Prelink backup unavailable',e)}}
+$('cloudDownloadPrelink').onclick=()=>{try{const raw=localStorage.getItem(cloudPrelinkKey());if(!raw)throw Error('Missing backup');const a=document.createElement('a');const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));a.href=url;a.download='LEITH-before-cloud-'+today()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}catch{cloudMessage('النسخة الأصلية مش موجودة على الجهاز ده.',true)}};
+function cloudRememberRemote(data){if(!cloud.uid)return;try{localStorage.setItem(cloudBaseKey(),JSON.stringify(data))}catch(e){console.warn('Cloud base snapshot storage unavailable',e)}}
+function cloudStorePending(){if(!cloud.uid)return;try{localStorage.setItem(cloudQueueKey(),JSON.stringify(cloud.pending))}catch(e){console.warn('Queue storage unavailable',e);cloudMessage('تحذير: المتصفح لم يقدر يحفظ طابور المزامنة. صدّر نسخة JSON.',true)}}
+function cloudLoadPending(){try{const result=JSON.parse(localStorage.getItem(cloudQueueKey())||'[]');return Array.isArray(result)?result:[]}catch{return []}}
+function cloudMessage(message,issue=false){txt('cloudFeedback',message);if(issue)console.warn('LEITH CLOUD:',message)}
+function cloudShowStatus(label,details,mode='local'){
+ txt('cloudStatus',label);txt('cloudDetails',details);
+ txt('cloudStatusTop',mode==='synced'?'CLOUD / SAVED':mode==='pending'?'CLOUD / PENDING':'LOCAL / SAVED');
+ const pill=$('cloudOpen');if(pill){pill.classList.toggle('connected',mode==='synced');pill.classList.toggle('pending',mode==='pending')}
+ if(mode==='synced')status('✓ السحابة متزامنة — والحفظ المحلي شغال');
+ else if(mode==='pending')status('⏳ محفوظ محليًا — في انتظار رفع التغييرات');
+}
+function cloudRenderAuth(){const signed=!!cloud.uid;try{$('cloudDownloadPrelink').hidden=!(signed&&localStorage.getItem(cloudPrelinkKey()))}catch{}$('cloudSignedBlock').hidden=!signed;$('cloudAuthBlock').hidden=signed;txt('cloudCurrentEmail',cloud.email||'حساب مسجل');$('cloudSyncNow').disabled=!signed}
+function cloudOpen(){closeNav();$('cloudBackdrop').hidden=false;$('cloudDialog').hidden=false;document.body.classList.add('cloud-visible');$('cloudUrl').value=cloudPublicConfig.url||'';$('cloudKey').value=cloudPublicConfig.key||'';cloudRenderAuth()}
+function cloudClose(){$('cloudBackdrop').hidden=true;$('cloudDialog').hidden=true;document.body.classList.remove('cloud-visible')}
+$('cloudOpen').onclick=cloudOpen;$('openCloudSide').onclick=cloudOpen;$('cloudClose').onclick=cloudClose;$('cloudBackdrop').onclick=cloudClose;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('cloudDialog').hidden)cloudClose()});
+function cloudRecordChange(before,after){
+ if(readOnly)return;
+ // A not-yet-connected device keeps its own local records until the first
+ // cloud import decision. Never silently apply them to another user's cloud.
+ if(!cloud.uid||!cloud.ready)return;
+ const patch=[];cloudDiff(before,after,[],patch);
+ if(!patch.length)return;
+ cloud.pending.push(...patch);cloudStorePending();
+ cloudShowStatus('تعديلات محفوظة على الجهاز',`مستني رفع ${cloud.pending.length} تعديل/تحديث للسحابة.`, 'pending');
+ cloudSchedule(280);
+}
+// For arrays of record objects with stable id, diff by ID instead of replacing
+// the entire array. This avoids clobbering independent records from 2 devices.
+function cloudDiff(a,b,path=[],out=[]){
+ if(JSON.stringify(a)===JSON.stringify(b))return out;
+ if(Array.isArray(a)&&Array.isArray(b)){
+  const keyed = [...a,...b].every(row=>isObject(row)&&typeof row.id!=='undefined'&&row.id!==null);
+  if(keyed){const old=new Map(a.map(x=>[String(x.id),x]));const next=new Map(b.map(x=>[String(x.id),x]));
+   for(const [id,row] of next)if(!old.has(id)||JSON.stringify(old.get(id))!==JSON.stringify(row))out.push({kind:'upsert-row',path,id,value:copyData(row)});
+   for(const id of old.keys())if(!next.has(id))out.push({kind:'delete-row',path,id});return out}
+  out.push({kind:'set',path,value:copyData(b)});return out;
+ }
+ if(isObject(a)&&isObject(b)){
+  const keys=new Set([...Object.keys(a),...Object.keys(b)]);
+  for(const key of keys){if(!own(b,key))out.push({kind:'delete',path:[...path,key]});
+   else if(!own(a,key))out.push({kind:'set',path:[...path,key],value:copyData(b[key])});
+   else cloudDiff(a[key],b[key],[...path,key],out)}return out;
+ }
+ out.push({kind:'set',path,value:copyData(b)});return out;
+}
+function cloudApplyOps(input,ops){const data=copyData(input);for(const op of ops){if(!Array.isArray(op.path)||!['set','delete','upsert-row','delete-row'].includes(op.kind))continue;
+ let target=data;let good=true;
+ for(let i=0;i<op.path.length-1;i++){const k=op.path[i];if(k==='__proto__'||k==='constructor'||k==='prototype'){good=false;break}if(!isObject(target[k])&&!Array.isArray(target[k]))target[k]={};target=target[k]}
+ if(!good)continue;const key=op.path[op.path.length-1];if(['__proto__','constructor','prototype'].includes(key))continue;
+ if(op.kind==='set'){if(op.path.length===0){if(isObject(op.value))Object.assign(data,copyData(op.value))}else target[key]=copyData(op.value)}
+ else if(op.kind==='delete'){if(op.path.length)delete target[key]}
+ else {let arr=op.path.length?target[key]:null;if(!Array.isArray(arr)){arr=[];if(op.path.length)target[key]=arr}else arr=target[key];const pos=arr.findIndex(x=>String(x?.id)===String(op.id));
+  if(op.kind==='delete-row'){if(pos!==-1)arr.splice(pos,1)}else if(pos===-1)arr.push(copyData(op.value));else arr[pos]=copyData(op.value)}
+ }
+ return data;
+}
+function cloudIsCompatible(v){return isObject(v)&&v.version===1&&Array.isArray(v.time)&&Array.isArray(v.finance)&&Array.isArray(v.tasks)&&Array.isArray(v.habits)}
+function cloudLocalHasUserData(v){return ['time','body','foods','water','study','finance','tasks','goals','projects'].some(k=>Array.isArray(v[k])&&v[k].length>0)
+ || ['prayers','faith','sleep','habitChecks','finished','juzAmma','redaJournal','learningRoadmap'].some(k=>isObject(v[k])&&Object.keys(v[k]).length>0)
+ || Boolean(isObject(v.titan01)&&(Object.keys(v.titan01.habits||{}).length||Object.keys(v.titan01.activity||{}).length))
+ || JSON.stringify(v.habits)!==JSON.stringify(defaults().habits);
+}
+function cloudApplyRemote(remote){
+ if(!cloudIsCompatible(remote)){throw Error('بيانات سحابية غير متوافقة — لم نغيّر بياناتك المحلية.')} 
+ if(JSON.stringify(state)===JSON.stringify(remote))return;
+ try{const prev=localStorage.getItem(STORAGE_KEY);if(prev&&prev!==JSON.stringify(remote))localStorage.setItem(BACKUP_KEY,prev);localStorage.setItem(STORAGE_KEY,JSON.stringify(remote))}
+ catch(e){throw Error('تعذّر تحديث بيانات الجهاز. تأكد من مساحة التخزين.')} 
+ state={...defaults(),...copyData(remote)};lastSavedSnapshot=copyData(state);renderAll();
+}
+function cloudSchedule(delay=450){if(!cloud.uid||!cloud.ready)return;clearTimeout(cloud.timer);cloud.timer=setTimeout(()=>cloudSyncNow(),delay)}
+async function cloudGetRemote(){const {data,error}=await cloud.client.from('leith_cloud_state').select('revision,data').eq('user_id',cloud.uid).maybeSingle();if(error)throw error;return data||{revision:0,data:defaults()}}
+async function cloudCommit(revision,data){const {data:result,error}=await cloud.client.rpc('leith_commit',{expected_revision:revision,new_data:data});if(error)throw error;return Number(result||0)}
+async function cloudSyncNow(){
+ if(!cloud.uid||!cloud.client||!cloud.ready||cloud.busy)return;
+ if(!navigator.onLine){cloudShowStatus('أوفلاين — البيانات آمنة محليًا','هترتفع تلقائيًا لما الإنترنت يرجع.','pending');return}
+ cloud.busy=true;clearTimeout(cloud.timer);
+ try{
+  let ok=false;
+  for(let attempt=0;attempt<6;attempt++){
+   const remote=await cloudGetRemote();
+   if(remote.revision>0&&!cloudIsCompatible(remote.data))throw Error('السحابة تحتوي بيانات غير متوافقة. ممنوع الاستبدال تلقائيًا.');
+   const currentOps=cloud.pending.slice();
+   if(!currentOps.length){if(remote.revision===0)throw Error('النسخة السحابية مش موجودة. لازم تتم تهيئة المزامنة من جديد.');cloudApplyRemote(remote.data);cloudRememberRemote(remote.data);ok=true;break}
+   const merged=cloudApplyOps(remote.data,currentOps);
+   if(!cloudIsCompatible(merged))throw Error('التعديلات غير متوافقة، توقفنا للحفاظ على البيانات.');
+   const committed=await cloudCommit(remote.revision,merged);
+   if(!committed)continue; // simultaneous update: re-read and rebase.
+   cloud.pending.splice(0,currentOps.length);cloudStorePending();cloudRememberRemote(merged);
+   // changes saved during await must stay in memory and in localStorage.
+   cloudApplyRemote(cloudApplyOps(merged,cloud.pending));ok=true;break;
+  }
+  if(!ok)throw Error('تعديلات متزامنة كتير — المزامنة هتحاول تاني بدون حذف البيانات.');
+  cloudShowStatus(cloud.pending.length?'تعديلات في انتظار الرفع':'كل البيانات متزامنة',cloud.pending.length?'محفوظة على الجهاز وفي انتظار السحابة.':'آخر تحديث وصل للسحابة، وهيوصل لباقي الأجهزة.',cloud.pending.length?'pending':'synced');
+  if(cloud.pending.length)cloudSchedule(600);
+ }catch(e){console.error('Cloud sync error',e);cloudShowStatus('الحفظ المحلي مستمر — المزامنة متوقفة مؤقتًا',String(e.message||e)+' — جرّب مزامنة الآن بعد التأكد من إعداد SQL والإنترنت.','pending');cloudMessage('فشل المزامنة: '+(e.message||e),true)}
+ finally{cloud.busy=false}
+}
+async function cloudBootstrap(){
+ if(!cloud.uid||cloud.booting||readOnly)return;
+ cloud.booting=true;cloud.ready=false;$('cloudMigration').hidden=true;
+ try{
+  const remote=await cloudGetRemote();
+  const known=localStorage.getItem(cloudReadyKey())==='yes';
+  if(!known)cloudPreservePrelink();
+  cloud.pending=cloudLoadPending();
+  // Detect edits made while offline or before the Auth session was restored.
+  if(known){try{const base=JSON.parse(localStorage.getItem(cloudBaseKey())||'null');if(cloudIsCompatible(base)){const edits=[];cloudDiff(base,state,[],edits);if(edits.length && !cloud.pending.length){cloud.pending.push(...edits);cloudStorePending()}}}catch(e){console.warn('Cloud baseline unavailable',e)}}
+  if(remote.revision>0&&!cloudIsCompatible(remote.data))throw Error('السحابة تحتوي بيانات غير متوافقة. لن نغير المحلي.');
+  if(!known&&remote.revision>0&&cloudLocalHasUserData(state)){
+   $('cloudMigration').hidden=false;cloudShowStatus('اختيار أول مزامنة مطلوب','عندك بيانات على الجهاز وعلى السحابة. اختار تحميل السحابة أو دمج تسجيلات الجهاز.','pending');cloudMessage('قبل الاختيار: نزّل نسخة احتياطية JSON من القائمة، وماتحذفش بيانات أي جهاز.');return;
+  }
+  if(remote.revision===0){
+   const committed=await cloudCommit(0,copyData(state));
+   if(!committed)throw Error('أول رفع اتزامن مع جهاز آخر. اضغط مزامنة الآن.');
+  }
+  cloud.ready=true;localStorage.setItem(cloudReadyKey(),'yes');
+  cloudSubscribe();await cloudSyncNow();
+ }catch(e){cloudShowStatus('مش متصل — بياناتك محليًا سليمة',String(e.message||e)+'؛ تأكد من SQL والمفتاح وحسابك.','pending');cloudMessage('تعذر بدء المزامنة: '+(e.message||e),true)}
+ finally{cloud.booting=false}
+}
+$('cloudUseRemote').onclick=async()=>{
+ try{const remote=await cloudGetRemote();if(remote.revision<1||!cloudIsCompatible(remote.data))throw Error('النسخة السحابية غير موجودة أو غير متوافقة');
+  cloud.pending=[];cloudStorePending();cloudApplyRemote(remote.data);cloudRememberRemote(remote.data);localStorage.setItem(cloudReadyKey(),'yes');cloud.ready=true;$('cloudMigration').hidden=true;cloudSubscribe();await cloudSyncNow();cloudMessage('تم تحميل النسخة السحابية. محفوظ عندك نسخة من الحالة السابقة في النسخ الاحتياطي المحلي.');
+ }catch(e){cloudMessage(String(e.message||e),true)}
+};
+$('cloudMergeLocal').onclick=async()=>{
+ try{const migration=[];cloudDiff(defaults(),state,[],migration);cloud.pending.push(...migration);cloudStorePending();localStorage.setItem(cloudReadyKey(),'yes');cloud.ready=true;$('cloudMigration').hidden=true;cloudSubscribe();await cloudSyncNow();cloudMessage('تمت محاولة دمج بيانات الجهاز. راجع مؤشر CLOUD / SAVED قبل التبديل لجهاز تاني.');
+ }catch(e){cloudMessage(String(e.message||e),true)}
+};
+function cloudSubscribe(){
+ if(!cloud.client||!cloud.uid)return;
+ if(cloud.channel)cloud.client.removeChannel(cloud.channel);
+ cloud.channel=cloud.client.channel('leith-own-state-'+cloud.uid)
+ .on('postgres_changes',{event:'*',schema:'public',table:'leith_cloud_state',filter:'user_id=eq.'+cloud.uid},()=>cloudSchedule(220))
+ .subscribe();
+}
+async function cloudSetUser(user){
+ const newId=user?.id||null;
+ if(cloud.uid&&cloud.uid!==newId){clearTimeout(cloud.timer);cloud.ready=false;if(cloud.channel&&cloud.client)cloud.client.removeChannel(cloud.channel)}
+ cloud.uid=newId;cloud.email=user?.email||'';
+ cloudRenderAuth();
+ if(!newId){cloud.ready=false;cloudShowStatus('LOCAL / SAVED','مش مسجّل دخول سحابي. التعديلات تتحفظ على الجهاز فقط.');return}
+ await cloudBootstrap();
+}
+function cloudLoadSdk(){
+ if(window.supabase?.createClient)return Promise.resolve();
+ return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=CLOUD_SDK_URL;s.async=true;s.onload=()=>window.supabase?.createClient?resolve():reject(new Error('مكتبة Supabase ما اتفتحتش'));s.onerror=()=>reject(new Error('تعذّر تحميل مكتبة Supabase — افحص الإنترنت.'));document.head.appendChild(s)})
+}
+async function cloudConnect(){
+ if(!cloudPublicConfig.key||!cloudPublicConfig.url){cloudShowStatus('LOCAL / SAVED','ادخل رابط المشروع والمفتاح العام في نافذة CLOUD SYNC، وهتفضل بياناتك المحلية محفوظة.');return}
+ try{await cloudLoadSdk();
+  if(cloud.client&&cloud.initialized)return;
+  cloud.client=window.supabase.createClient(cloudPublicConfig.url,cloudPublicConfig.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false},global:{headers:{'X-Client-Info':'leith-os-5.1'}}});
+  cloud.initialized=true;
+  // Auth library stores the login locally. The same email/password must be
+  // used on phone and laptop; the UI passcode is not an account.
+  const {data,error}=await cloud.client.auth.getSession();if(error)throw error;
+  if(data.session?.user){const u=await cloud.client.auth.getUser();if(u.error)throw u.error;await cloudSetUser(u.data.user)}
+  else cloudShowStatus('جاهز لتسجيل الدخول','اكتب البريد وكلمة المرور السحابية، ثم سجل الدخول على الجهازين.');
+  cloud.client.auth.onAuthStateChange((event,session)=>{
+   if(event==='SIGNED_OUT')void cloudSetUser(null);
+   // initial session is handled via getUser above; don't start concurrent
+   // bootstrap inside auth callback.
+  });
+ }catch(e){cloudShowStatus('LOCAL / SAVED','المزامنة غير متصلة؛ الحفظ المحلي شغال.','pending');cloudMessage('إعداد الاتصال فشل: '+(e.message||e),true)}
+}
+$('cloudSaveConfig').onclick=async()=>{
+ const url=$('cloudUrl').value.trim().replace(/\/$/,'');const key=$('cloudKey').value.trim();
+ if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)){cloudMessage('ادخل عنوان Supabase الصحيح، زي https://project.supabase.co',true);return}
+ let dangerousKey=/service_role|sb_secret_|secret_/i.test(key);if(key.startsWith('eyJ')){try{const body=JSON.parse(atob(key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));dangerousKey||=body.role==='service_role'}catch{}}
+ if(!key||dangerousKey){cloudMessage('ممنوع تستخدم secret أو service_role. انسخ Publishable / anon key العام فقط.',true);return}
+ cloudPublicConfig={url,key};localStorage.setItem(CLOUD_CONFIG_KEY,JSON.stringify(cloudPublicConfig));
+ cloudMessage('تم حفظ إعدادات النشر العامة على جهازك. هات نفس المعلومات على جهازك التاني.');
+ // Changing project requires fresh auth client and page reload to avoid sending
+ // one account's queued state to an unrelated project.
+ if(cloud.client){location.reload();return}
+ await cloudConnect();
+};
+async function cloudAuth(type){
+ const email=$('cloudEmail').value.trim(),password=$('cloudPassword').value;
+ if(!cloudPublicConfig.key){cloudMessage('أولًا: انسخ Publishable Key واضغط حفظ إعدادات الاتصال.',true);return}
+ if(!/^\S+@\S+\.\S+$/.test(email)||password.length<8){cloudMessage('اكتب بريد صحيح وكلمة مرور حساب لا تقل عن 8 أحرف.',true);return}
+ if(!cloud.client)await cloudConnect();if(!cloud.client)return;
+ const btn=type==='signup'?'cloudSignup':'cloudLogin';$(btn).disabled=true;
+ try{
+  const result=type==='signup'?await cloud.client.auth.signUp({email,password}):await cloud.client.auth.signInWithPassword({email,password});
+  if(result.error)throw result.error;
+  $('cloudPassword').value='';
+  if(result.data.session?.user){await cloudSetUser(result.data.session.user);cloudMessage('تم تسجيل الدخول. استخدم نفس الحساب على الموبايل والكمبيوتر.')}else cloudMessage('الحساب اتطلب إنشاؤه. لو تفعيل البريد مطلوب، افتح رسالة التأكيد ثم سجّل الدخول.');
+ }catch(e){cloudMessage('تعذر تسجيل الدخول: '+(e.message||e),true)}finally{$(btn).disabled=false}
+}
+$('cloudLogin').onclick=()=>cloudAuth('login');$('cloudSignup').onclick=()=>cloudAuth('signup');
+$('cloudSyncNow').onclick=async()=>{if(!cloud.ready){await cloudBootstrap()}else{await cloudSyncNow()} };
+$('cloudSignout').onclick=async()=>{
+ if(cloud.pending.length&&!confirm('فيه تعديلات لسه مستنية المزامنة. خروجك ممكن يأخر رفعها. تكمل؟'))return;
+ try{if(cloud.client){const {error}=await cloud.client.auth.signOut();if(error)throw error}await cloudSetUser(null);cloudMessage('خرجت من الحساب السحابي. البيانات الحالية ما زالت محفوظة محليًا على الجهاز.')}catch(e){cloudMessage('تعذر تسجيل الخروج: '+(e.message||e),true)}
+};
+window.addEventListener('online',()=>{if(!cloud.client&&cloudPublicConfig.key)void cloudConnect();else if(cloud.uid){if(cloud.ready)cloudSchedule(60);else void cloudBootstrap()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cloud.ready)cloudSchedule(60)});
+window.addEventListener('storage',e=>{
+ if(e.key===STORAGE_KEY && e.newValue){try{const next=JSON.parse(e.newValue);if(cloudIsCompatible(next)){state={...defaults(),...next};lastSavedSnapshot=copyData(state);renderAll();if(cloud.ready)cloudSchedule(150)}}catch{}}
+});
+// Polling is a fallback if Realtime is unavailable. It doesn't require
+// browser background execution and avoids claiming background notifications.
+setInterval(()=>{if(!document.hidden&&cloud.ready)cloudSchedule(0)},15000);
+void cloudConnect();

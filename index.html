@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>html,body{background:#070d18;color:#e8f1ff;margin:0;font-family:Tahoma,Arial,sans-serif}#access{position:fixed;inset:0;background:#070d18;z-index:900;display:grid;place-items:center;padding:20px}#access[hidden]{display:none!important}.access-card{background:#111e30;border:1px solid #345270;border-radius:23px;padding:30px;max-width:410px;width:100%;box-sizing:border-box;text-align:center}.access-card input,.access-card button{width:100%;padding:14px;border-radius:12px;box-sizing:border-box;margin-top:14px}.access-card input{background:#091524;color:white;border:1px solid #37536d}.access-card button{background:#3b91e9;color:#fff;border:0;font-weight:bold}</style>
-<link rel="stylesheet" href="./style.css?v=4.2.0">
-<script defer src="./app.js?v=4.2.0"></script>
+<link rel="stylesheet" href="./style.css?v=5.1.0">
+<script defer src="./app.js?v=5.1.0"></script>
 </head>
 <body>
 <div id="access" aria-label="فتح LEITH" role="dialog" aria-modal="true">
@@ -38,10 +38,10 @@
    <a href="#atlas" data-nav="atlas"><span class="link-symbol">◇</span><strong>ATLAS</strong><small>الصحة والرياضة</small></a>
   </nav>
   <p class="side-label">الملخص</p><nav class="side-links" aria-label="التقارير"><a href="#reports" data-nav="reports"><span class="link-symbol">▥</span><strong>REPORTS</strong><small>التقارير</small></a></nav>
-  <div class="sidebar-foot"><div class="side-capital"><small>TIME IS CAPITAL</small><strong>1,440</strong><span>دقيقة / يوم</span></div><button type="button" id="exportBtn" class="side-action">↓ تصدير نسخة احتياطية</button><label class="side-action side-import">↑ استيراد بيانات <input type="file" id="importFile" accept="application/json" hidden></label><small class="save-label" id="saveStatus">البيانات محفوظة محليًا على هذا الجهاز</small></div>
+  <div class="sidebar-foot"><div class="side-capital"><small>TIME IS CAPITAL</small><strong>1,440</strong><span>دقيقة / يوم</span></div><button type="button" id="openCloudSide" class="side-action cloud-action">☁ إعداد المزامنة بين الأجهزة</button><button type="button" id="exportBtn" class="side-action">↓ تصدير نسخة احتياطية</button><label class="side-action side-import">↑ استيراد بيانات <input type="file" id="importFile" accept="application/json" hidden></label><small class="save-label" id="saveStatus">البيانات محفوظة محليًا على هذا الجهاز</small></div>
  </aside>
  <div class="main-frame">
-  <header class="topbar"><div class="topbar-main"><button id="menuBtn" class="menu-btn" aria-label="فتح القائمة" aria-controls="sidebar" aria-expanded="false"><span></span><span></span><span></span></button><div><span class="micro-heading">YOUR LIFE. YOUR COMPANY.</span><div class="top-title" id="topTitle">LEITH</div></div></div><div class="topbar-other"><span class="local-pill"><i></i> LOCAL <span class="on-mobile-hide"> / SAVED</span></span><span class="top-monogram">L</span></div></header>
+  <header class="topbar"><div class="topbar-main"><button id="menuBtn" class="menu-btn" aria-label="فتح القائمة" aria-controls="sidebar" aria-expanded="false"><span></span><span></span><span></span></button><div><span class="micro-heading">YOUR LIFE. YOUR COMPANY.</span><div class="top-title" id="topTitle">LEITH</div></div></div><div class="topbar-other"><button type="button" class="local-pill sync-pill" id="cloudOpen" aria-haspopup="dialog"><i id="cloudDot"></i><span id="cloudStatusTop">LOCAL / SAVED</span></button><span class="top-monogram">L</span></div></header>
   <main id="main" class="main-content">
    <!-- LEITH / HOME -->
    <section id="leith" class="view active" data-view="leith">
@@ -82,7 +82,7 @@
     <div class="banner section-banner noor-banner"><div><p class="eyebrow">LEITH / DEPARTMENT</p><h1>NOOR</h1><p>مساحة هادئة للصلاة وجزء عم والأذكار والقرآن.</p></div><div class="banner-icon">☪</div></div>
     <div class="day-picker"><strong>متابعة يوم</strong><button id="noorPrev" class="mini-btn" type="button" aria-label="اليوم السابق">→</button><input id="noorDate" type="date" aria-label="تاريخ متابعة نور"><button id="noorNext" class="mini-btn" type="button" aria-label="اليوم التالي">←</button><button id="noorToday" class="btn secondary" type="button">النهارده</button></div>
     <div class="two-columns"><article class="panel"><div class="panel-head"><h2>الصلوات الخمس</h2><span id="prayerCount" class="badge">0 / 5</span></div><div id="prayerList" class="stack-list"></div><p class="hint">الخانات غير المختارة معناها «مش مسجلة»، مش حكم إن الصلاة فاتتك.</p></article><article class="panel"><h2>الورد والأذكار</h2><div id="faithList" class="stack-list"></div><div class="quran-quote">﴿وَأَنْ لَيْسَ لِلْإِنْسَانِ إِلَّا مَا سَعَىٰ﴾<small>سورة النجم — 39</small></div></article></div>
-    <article class="panel juz-panel"><div class="panel-head"><div><p class="eyebrow">JUZ AMMA / 37 SURAHS</p><h2>حفظ جزء عم</h2></div><span id="juzCount" class="large-count">0 <small>/ 37</small></span></div><div class="progress"><span id="juzBar" style="width:0%"></span></div><p class="hint">علّم ✓ على السورة بعد حفظها. التقدم محفوظ على جهازك ولا بيتصفّر كل يوم.</p><div id="juzList" class="surah-grid"></div></article>
+    <article class="panel juz-panel"><div class="panel-head"><div><p class="eyebrow">JUZ AMMA / 37 SURAHS</p><h2>حفظ جزء عم</h2></div><span id="juzCount" class="large-count">0 <small>/ 37</small></span></div><div class="progress"><span id="juzBar" style="width:0%"></span></div><p class="hint">علّم ✓ على السورة بعد حفظها. التقدم بيتحفظ على جهازك، وعلى الأجهزة المرتبطة بعد تفعيل CLOUD SYNC.</p><div id="juzList" class="surah-grid"></div></article>
    </section>
    <!-- ATLAS -->
    <section id="atlas" class="view" data-view="atlas">
@@ -115,8 +115,32 @@
     <article class="panel"><h2>تقرير LEITH</h2><p class="report-copy" id="reportNarrative"></p><button type="button" class="btn secondary" id="reportExport">↓ نسخة احتياطية JSON</button></article>
    </section>
   </main>
-  <footer class="footer"><strong>LEITH<span>.</span> CORPORATION</strong><span>YOUR LIFE. YOUR COMPANY.</span><small>بياناتك محفوظة محليًا في المتصفح فقط؛ لا توجد مزامنة سحابية حاليًا.</small></footer>
+  <footer class="footer"><strong>LEITH<span>.</span> CORPORATION</strong><span>YOUR LIFE. YOUR COMPANY.</span><small>الحفظ المحلي دائمًا • المزامنة المشفّرة بحسابك عند تفعيل CLOUD SYNC.</small></footer>
  </div>
 </div>
+
+<!-- CLOUD SYNC: isolated from LEITH interface until account configuration. -->
+<div class="cloud-backdrop" id="cloudBackdrop" hidden></div>
+<section id="cloudDialog" class="cloud-dialog" role="dialog" aria-modal="true" aria-labelledby="cloudDialogTitle" hidden>
+ <header class="cloud-dialog-head"><div><small class="eyebrow">LEITH / PRIVATE CLOUD</small><h2 id="cloudDialogTitle">☁ CLOUD SYNC</h2><p class="hint">نفس البيانات على التليفون والكمبيوتر بحساب واحد.</p></div><button type="button" id="cloudClose" class="cloud-x" aria-label="إغلاق نافذة المزامنة">×</button></header>
+ <div class="cloud-notice"><b id="cloudStatus">الحفظ المحلي شغال</b><small id="cloudDetails">أول خطوة: ضبط حساب Supabase، وبعدها سجّل دخولك بنفس البريد على الجهازين.</small></div>
+ <div id="cloudSetupBlock" class="cloud-box"><h3>1. ربط المشروع (مرة على كل جهاز)</h3>
+   <label>Project URL<input id="cloudUrl" type="url" dir="ltr" autocapitalize="off" spellcheck="false" placeholder="https://example.supabase.co"></label>
+   <label>Publishable / anon key — مفتاح النشر العام فقط<input id="cloudKey" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sb_publishable_... أو eyJ..."></label>
+   <p class="hint">ممنوع تحط service_role أو secret key هنا. لازم تشغل SQL المرفق مرة واحدة في Supabase قبل المزامنة.</p>
+   <button class="btn secondary" type="button" id="cloudSaveConfig">حفظ إعدادات الاتصال</button>
+ </div>
+ <div id="cloudAuthBlock" class="cloud-box"><h3>2. نفس الحساب على كل الأجهزة</h3>
+   <label>البريد الإلكتروني<input type="email" id="cloudEmail" dir="ltr" inputmode="email" autocomplete="email" placeholder="you@example.com"></label>
+   <label>كلمة مرور الحساب السحابي (8 أحرف على الأقل)<input type="password" id="cloudPassword" dir="ltr" autocomplete="current-password" minlength="8" placeholder="ليست lyf"></label>
+   <div class="button-row"><button type="button" id="cloudLogin" class="btn primary">تسجيل دخول</button><button type="button" id="cloudSignup" class="btn secondary">إنشاء حساب</button></div>
+   <p class="hint">رمز lyf لقفل الواجهة فقط؛ حساب المزامنة له بريد وكلمة مرور قوية ومختلفة.</p>
+ </div>
+ <div id="cloudSignedBlock" class="cloud-box" hidden><div class="cloud-account-line"><span>متصل بحساب</span><b id="cloudCurrentEmail" dir="ltr"></b></div><div class="button-row"><button type="button" class="btn primary" id="cloudSyncNow">↻ مزامنة الآن</button><button type="button" class="btn secondary" id="cloudSignout">تسجيل خروج سحابي</button></div></div>
+ <div id="cloudMigration" class="cloud-box cloud-migration" hidden><h3>⚠ أول ربط: بيانات على الجهاز والسحابة</h3><p class="hint">عشان ما نضيعش حاجة، اختار بنفسك. هنعمل نسخة احتياطية محلية قبل أي تغيير.</p><div class="cloud-migration-buttons"><button type="button" class="btn primary" id="cloudUseRemote">استخدم البيانات السحابية</button><button type="button" class="btn secondary" id="cloudMergeLocal">ادمج تسجيلات الجهاز مع السحابة</button></div><p class="hint">الدمج يحافظ على السجلات ذات المعرفات المختلفة. لو نفس الحقل متغيّر على الجهازين، قيمة الجهاز قد تحل محل قيمته في السحابة.</p></div>
+ <button type="button" class="btn secondary" id="cloudDownloadPrelink" hidden>↓ تحميل نسخة ما قبل أول مزامنة</button>
+ <p class="cloud-feedback" id="cloudFeedback" role="status" aria-live="polite"></p>
+ <p class="hint">كل تعديل بيتحفظ محليًا أولًا. لو الإنترنت فصل، التغييرات هتستنى الاتصال. آخر نسخة احتياطية JSON مهمة حتى بعد تفعيل السحابة.</p>
+</section>
 </body>
 </html>
