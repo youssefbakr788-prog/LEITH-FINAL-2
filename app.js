@@ -197,6 +197,60 @@ $('profile').addEventListener('click',e=>{
  f.querySelector('[type="submit"]').textContent='✓ حفظ التعديل';f.querySelector('[data-profile-cancel]').hidden=false;
  f.scrollIntoView({behavior:'smooth',block:'center'});f.querySelector('[name="title"]').focus({preventScroll:true});
 });
+/* V7: one-time private profile import. The user's identity MUST NOT be embedded
+ * in the public GitHub Pages JavaScript. Importing fills gaps; it never
+ * overwrites existing local or cloud profile entries or unrelated departments.
+ */
+function profileSeedSignature(key, row){
+ const title=String(row?.title||'').trim().toLocaleLowerCase('en');
+ const org=key==='career'?String(row?.org||'').trim().toLocaleLowerCase('en'):'';
+ return `${title}::${org}`;
+}
+function profileImportSeed(input){
+ if(!input||input.format!=='leith-private-profile-v1'||!input.profile||typeof input.profile!=='object'||Array.isArray(input.profile))throw Error('الملف مش من نوع LEITH MY PROFILE.');
+ const data=input.profile,prev=state.myProfileV1||blankProfile(),next=JSON.parse(JSON.stringify(prev));
+ const plainKeys=['name','title','birthdate','country','city','university','faculty','major','gradYear','about'];
+ let filled=0,added=0;
+ for(const key of plainKeys){
+  const value=data[key];if(typeof value!=='string'||!value.trim()||String(next[key]||'').trim())continue;
+  const clean=value.trim();if(clean.length>(key==='about'?1200:200))continue;
+  if(key==='birthdate'&&(!validDate(clean)||profileAge(clean)===null))continue;
+  next[key]=clean;filled++;
+ }
+ for(const key of PROFILE_LIST_KEYS){
+  const rows=data[key];if(!Array.isArray(rows))continue;
+  const list=Array.isArray(next[key])?next[key]:[];
+  const existing=new Set(list.map(row=>profileSeedSignature(key,row)));
+  for(const row of rows.slice(0,75)){
+   if(!row||typeof row!=='object'||Array.isArray(row)||typeof row.title!=='string')continue;
+   const title=row.title.trim().slice(0,130);if(!title)continue;
+   const allowed=key==='career'?['title','org','period','details']:key==='projects'?['title','status','details']:key==='goals'?['title','status','date','details']:key==='documents'?['title','url','kind','details']:['title','date','details'];
+   const clean={id:uid()};for(const prop of allowed){if(typeof row[prop]==='string')clean[prop]=row[prop].trim().slice(0,prop==='url'?800:prop==='details'?600:140)}
+   clean.title=title;
+   if(clean.date&&!validDate(clean.date))clean.date='';
+   if(key==='documents'&&!profileGoodUrl(clean.url))continue;
+   const signature=profileSeedSignature(key,clean);
+   if(existing.has(signature))continue;
+   list.push(clean);existing.add(signature);added++;
+  }
+  next[key]=list;
+ }
+ if(!filled&&!added)return {filled:0,added:0,unchanged:true};
+ state.myProfileV1=next;
+ if(!save()) {state.myProfileV1=prev;throw Error('تعذر حفظ الملف؛ احتفظ بالبيانات الحالية وراجع مساحة التخزين.')}
+ renderAll();return {filled,added,unchanged:false};
+}
+$('profileSeedInput').addEventListener('change',async event=>{
+ const file=event.currentTarget.files?.[0],output=$('profileSeedStatus');if(!file)return;
+ try{
+  if(readOnly)throw Error('البيانات القديمة غير مقروءة؛ لازم تصدّر نسخة أولًا.');
+  if(file.size>180000)throw Error('ملف كبير زيادة؛ اختار ملف البروفايل الخاص فقط.');
+  const data=JSON.parse(await file.text());
+  const result=profileImportSeed(data);
+  output.textContent=result.unchanged?'البيانات موجودة بالفعل؛ مفيش حاجة اتغيرت.':`✓ أضفنا ${result.filled} معلومة و${result.added} عنصر. محفوظة على الجهاز، والمزامنة لو متفعّلة هتنقلها.`;
+ }catch(e){output.textContent='⚠ '+String(e.message||'ملف غير صالح');console.error('Private profile import:',e)}finally{event.currentTarget.value=''}
+});
+
 $('profileCloudOpen').onclick=cloudOpen;
 $('profileExport').onclick=exportJson;
 $('profileImport').onchange=e=>{const input=$('importFile');const file=e.target.files?.[0];if(!file)return;try{const dt=new DataTransfer();dt.items.add(file);input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}))}catch(err){alert('تعذر قراءة الملف؛ استعمل زر استيراد البيانات الموجود بالقائمة.')}finally{e.target.value=''}};

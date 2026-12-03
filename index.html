@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>html,body{background:#070d18;color:#e8f1ff;margin:0;font-family:Tahoma,Arial,sans-serif}#access{position:fixed;inset:0;background:#070d18;z-index:900;display:grid;place-items:center;padding:20px}#access[hidden]{display:none!important}.access-card{background:#111e30;border:1px solid #345270;border-radius:23px;padding:30px;max-width:410px;width:100%;box-sizing:border-box;text-align:center}.access-card input,.access-card button{width:100%;padding:14px;border-radius:12px;box-sizing:border-box;margin-top:14px}.access-card input{background:#091524;color:white;border:1px solid #37536d}.access-card button{background:#3b91e9;color:#fff;border:0;font-weight:bold}</style>
-<link rel="stylesheet" href="./style.css?v=6.0.0">
-<script defer src="./app.js?v=6.0.0"></script>
+<link rel="stylesheet" href="./style.css?v=7.0.0">
+<script defer src="./app.js?v=7.0.0"></script>
 </head>
 <body>
 <div id="access" aria-label="فتح LEITH" role="dialog" aria-modal="true">
@@ -122,6 +122,13 @@
      <div class="profile-headline"><p class="eyebrow">MY IDENTITY</p><h2 id="profileSummaryName">اسمك لسه مش متسجل</h2><p id="profileSummaryTitle" class="profile-job">أضف المسمى المهني أو الدراسي</p><p id="profileSummaryAbout" class="profile-desc">اكتب نبذة مختصرة عن نفسك وطموحك.</p><div class="profile-meta"><span id="profileSummaryLocation">البلد والمدينة: غير مسجل</span><span id="profileSummaryAge">تاريخ الميلاد: غير مسجل</span><span id="profileEduSummary">الدراسة: غير مسجلة</span></div></div>
      <button type="button" id="profileEditToggle" class="btn primary" aria-expanded="false" aria-controls="profileEditPanel">✎ EDIT PROFILE</button>
     </div>
+    <article class="panel profile-ready-panel" id="profileReadyPanel" aria-label="تجهيز الملف الشخصي">
+     <div><p class="eyebrow">PRIVATE PROFILE SETUP</p><h2>ملفك الشخصي جاهز للاستيراد</h2>
+      <p class="profile-ready-desc">جهزنا معلومات الدراسة والتدريب والمشاريع والأهداف اللي شاركتها من قبل، من غير نشرها في ملفات GitHub. استورد ملف <b dir="ltr">LEITH-MY-PROFILE-PRIVATE.json</b> على جهاز واحد؛ والبيانات تتسجل داخل MY PROFILE.</p>
+      <p class="hint">الاستيراد بيكمل <strong>الخانات الفاضية فقط</strong> وبيضيف العناصر الناقصة من غير مسح أي بيانات سجلتها بنفسك. الملف خاص، ما ترفعوش على GitHub.</p>
+     </div>
+     <div class="profile-ready-actions"><label class="btn primary profile-seed-button">⇧ استيراد ملف بروفايلي<input id="profileSeedInput" type="file" accept=".json,application/json" hidden></label><span id="profileSeedStatus" class="profile-seed-status" role="status" aria-live="polite"></span></div>
+    </article>
     <div class="profile-dashboard" aria-label="بيانات حقيقية من الإدارات">
      <a href="#rizq" class="profile-stat"><span>RIZQ / المال</span><strong id="profileRizq">—</strong><small>صافي الحركات المسجلة بالجنيه</small></a>
      <a href="#idris" class="profile-stat"><span>IDRIS / التعلم</span><strong id="profileIdris">—</strong><small>دقائق المذاكرة المسجلة إجمالًا</small></a>
