@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>html,body{background:#070d18;color:#e8f1ff;margin:0;font-family:Tahoma,Arial,sans-serif}#access{position:fixed;inset:0;background:#070d18;z-index:900;display:grid;place-items:center;padding:20px}#access[hidden]{display:none!important}.access-card{background:#111e30;border:1px solid #345270;border-radius:23px;padding:30px;max-width:410px;width:100%;box-sizing:border-box;text-align:center}.access-card input,.access-card button{width:100%;padding:14px;border-radius:12px;box-sizing:border-box;margin-top:14px}.access-card input{background:#091524;color:white;border:1px solid #37536d}.access-card button{background:#3b91e9;color:#fff;border:0;font-weight:bold}</style>
-<link rel="stylesheet" href="./style.css?v=5.1.0">
-<script defer src="./app.js?v=5.1.0"></script>
+<link rel="stylesheet" href="./style.css?v=6.0.0">
+<script defer src="./app.js?v=6.0.0"></script>
 </head>
 <body>
 <div id="access" aria-label="فتح LEITH" role="dialog" aria-modal="true">
@@ -37,11 +37,11 @@
    <a href="#noor" data-nav="noor"><span class="link-symbol">☪</span><strong>NOOR</strong><small>الدين</small></a>
    <a href="#atlas" data-nav="atlas"><span class="link-symbol">◇</span><strong>ATLAS</strong><small>الصحة والرياضة</small></a>
   </nav>
-  <p class="side-label">الملخص</p><nav class="side-links" aria-label="التقارير"><a href="#reports" data-nav="reports"><span class="link-symbol">▥</span><strong>REPORTS</strong><small>التقارير</small></a></nav>
+  <p class="side-label">الملخص</p><nav class="side-links" aria-label="التقارير والملف الشخصي"><a href="#reports" data-nav="reports"><span class="link-symbol">▥</span><strong>REPORTS</strong><small>التقارير</small></a><a href="#profile" data-nav="profile"><span class="link-symbol">◉</span><strong>MY PROFILE</strong><small>ملفي الشخصي</small></a></nav>
   <div class="sidebar-foot"><div class="side-capital"><small>TIME IS CAPITAL</small><strong>1,440</strong><span>دقيقة / يوم</span></div><button type="button" id="openCloudSide" class="side-action cloud-action">☁ إعداد المزامنة بين الأجهزة</button><button type="button" id="exportBtn" class="side-action">↓ تصدير نسخة احتياطية</button><label class="side-action side-import">↑ استيراد بيانات <input type="file" id="importFile" accept="application/json" hidden></label><small class="save-label" id="saveStatus">البيانات محفوظة محليًا على هذا الجهاز</small></div>
  </aside>
  <div class="main-frame">
-  <header class="topbar"><div class="topbar-main"><button id="menuBtn" class="menu-btn" aria-label="فتح القائمة" aria-controls="sidebar" aria-expanded="false"><span></span><span></span><span></span></button><div><span class="micro-heading">YOUR LIFE. YOUR COMPANY.</span><div class="top-title" id="topTitle">LEITH</div></div></div><div class="topbar-other"><button type="button" class="local-pill sync-pill" id="cloudOpen" aria-haspopup="dialog"><i id="cloudDot"></i><span id="cloudStatusTop">LOCAL / SAVED</span></button><span class="top-monogram">L</span></div></header>
+  <header class="topbar"><div class="topbar-main"><button id="menuBtn" class="menu-btn" aria-label="فتح القائمة" aria-controls="sidebar" aria-expanded="false"><span></span><span></span><span></span></button><div><span class="micro-heading">YOUR LIFE. YOUR COMPANY.</span><div class="top-title" id="topTitle">LEITH</div></div></div><div class="topbar-other"><button type="button" class="local-pill sync-pill" id="cloudOpen" aria-haspopup="dialog"><i id="cloudDot"></i><span id="cloudStatusTop">LOCAL / SAVED</span></button><a href="#profile" class="profile-top-link" aria-label="الانتقال إلى الملف الشخصي">◉ <span>MY PROFILE</span></a></div></header>
   <main id="main" class="main-content">
    <!-- LEITH / HOME -->
    <section id="leith" class="view active" data-view="leith">
@@ -113,6 +113,62 @@
     <div class="stat-grid four" id="reportStats"></div>
     <div class="two-columns"><article class="panel"><h2>ملخص الإدارات</h2><div id="reportDepartments" class="report-items"></div></article><article class="panel"><h2>آخر 7 أيام — تسجيل الوقت</h2><div id="reportBars" class="report-bars"></div><p class="hint">الأشرطة توضح الدقائق اللي سجلتها فقط.</p></article></div>
     <article class="panel"><h2>تقرير LEITH</h2><p class="report-copy" id="reportNarrative"></p><button type="button" class="btn secondary" id="reportExport">↓ نسخة احتياطية JSON</button></article>
+   </section>
+
+   <!-- MY PROFILE / PRIVATE PERSONAL IDENTITY (no profile photo) -->
+   <section id="profile" class="view" data-view="profile">
+    <div class="banner section-banner profile-banner"><div><p class="eyebrow">LEITH / PERSONAL IDENTITY</p><h1>MY PROFILE</h1><p>ملفك الشخصي، مسيرتك، إنجازاتك وخططك — قابل للتعديل والحفظ.</p></div><div class="banner-icon profile-watermark" aria-hidden="true">ID.</div></div>
+    <div class="profile-lead panel">
+     <div class="profile-headline"><p class="eyebrow">MY IDENTITY</p><h2 id="profileSummaryName">اسمك لسه مش متسجل</h2><p id="profileSummaryTitle" class="profile-job">أضف المسمى المهني أو الدراسي</p><p id="profileSummaryAbout" class="profile-desc">اكتب نبذة مختصرة عن نفسك وطموحك.</p><div class="profile-meta"><span id="profileSummaryLocation">البلد والمدينة: غير مسجل</span><span id="profileSummaryAge">تاريخ الميلاد: غير مسجل</span><span id="profileEduSummary">الدراسة: غير مسجلة</span></div></div>
+     <button type="button" id="profileEditToggle" class="btn primary" aria-expanded="false" aria-controls="profileEditPanel">✎ EDIT PROFILE</button>
+    </div>
+    <div class="profile-dashboard" aria-label="بيانات حقيقية من الإدارات">
+     <a href="#rizq" class="profile-stat"><span>RIZQ / المال</span><strong id="profileRizq">—</strong><small>صافي الحركات المسجلة بالجنيه</small></a>
+     <a href="#idris" class="profile-stat"><span>IDRIS / التعلم</span><strong id="profileIdris">—</strong><small>دقائق المذاكرة المسجلة إجمالًا</small></a>
+     <a href="#atlas" class="profile-stat"><span>ATLAS / الصحة</span><strong id="profileAtlas">—</strong><small>آخر وزن مسجل بالكيلوجرام</small></a>
+    </div>
+    <article id="profileEditPanel" class="panel profile-edit-panel" hidden>
+     <div class="panel-head"><div><p class="eyebrow">EDIT PROFILE</p><h2>PERSONAL INFO & ABOUT ME</h2></div><span class="badge">بيانات خاصة</span></div>
+     <form id="profileIdentityForm" class="profile-fields">
+      <label>الاسم الكامل<input type="text" name="name" maxlength="100" autocomplete="name" placeholder="اكتب اسمك" required></label>
+      <label>المسمى المهني / الدراسي<input type="text" name="title" maxlength="120" placeholder="مثال: Biomedical Equipment Engineer"></label>
+      <label>تاريخ الميلاد<input type="date" name="birthdate" min="1900-01-01" max="2100-12-31"></label>
+      <label>البلد<input type="text" name="country" maxlength="70" placeholder="مثال: مصر"></label>
+      <label>المدينة<input type="text" name="city" maxlength="80" placeholder="مثال: الجيزة"></label>
+      <label>الجامعة / المؤسسة التعليمية<input type="text" name="university" maxlength="130"></label>
+      <label>الكلية<input type="text" name="faculty" maxlength="130"></label>
+      <label>التخصص<input type="text" name="major" maxlength="140"></label>
+      <label>سنة التخرج<input type="text" name="gradYear" maxlength="20" placeholder="مثال: 2026"></label>
+      <label class="profile-wide">نبذة عني (ABOUT ME)<textarea name="about" maxlength="1200" rows="4" placeholder="اكتب عن نفسك وطموحك..." ></textarea></label>
+      <div class="profile-form-actions"><button class="btn primary" type="submit">✓ SAVE PROFILE</button><button class="btn secondary" type="button" id="profileEditCancel">إلغاء</button><span class="hint" id="profileIdentityStatus" role="status"></span></div>
+     </form>
+    </article>
+    <div class="section-title"><p class="eyebrow">BUILD YOUR STORY</p><h2>تفاصيل مسيرتك</h2><p>كل إضافة بتتحفظ في نفس بيانات LEITH، وتدخل ضمن نسخ JSON الاحتياطية.</p></div>
+    <div class="profile-stack">
+     <article class="panel profile-list-panel"><div class="panel-head"><div><p class="eyebrow">CAREER</p><h2>الخبرات والتدريبات</h2></div><span class="badge" id="profileCountCareer">0</span></div><div id="profileListCareer" class="profile-entries"></div>
+      <form class="profile-entry-form" data-profile-form="career"><input type="hidden" name="id"><div class="profile-fields"><label>الخبرة / التدريب<input name="title" maxlength="120" required placeholder="مثال: تدريب بمستشفى"></label><label>المؤسسة<input name="org" maxlength="120" placeholder="اسم الجهة"></label><label>الفترة<input name="period" maxlength="90" placeholder="مثال: صيف 2026"></label><label class="profile-wide">التفاصيل<textarea name="details" maxlength="500" rows="2" placeholder="أهم المهام والمهارات"></textarea></label></div><div class="profile-form-actions"><button type="submit" class="btn secondary" data-submit-label="إضافة خبرة +">إضافة خبرة +</button><button class="btn ghost-reset" type="button" data-profile-cancel hidden>إلغاء التعديل</button></div></form>
+     </article>
+     <article class="panel profile-list-panel"><div class="panel-head"><div><p class="eyebrow">MY PROJECTS</p><h2>مشاريعي</h2></div><span class="badge" id="profileCountProjects">0</span></div><div id="profileListProjects" class="profile-entries"></div>
+      <form class="profile-entry-form" data-profile-form="projects"><input type="hidden" name="id"><div class="profile-fields"><label>اسم المشروع<input name="title" maxlength="130" required placeholder="اسم المشروع"></label><label>الحالة<select name="status"><option value="تحت التنفيذ">تحت التنفيذ</option><option value="مكتمل">مكتمل</option><option value="فكرة">فكرة</option><option value="متوقف مؤقتًا">متوقف مؤقتًا</option></select></label><label class="profile-wide">فكرة المشروع ووصفه<textarea name="details" maxlength="600" rows="2"></textarea></label></div><div class="profile-form-actions"><button type="submit" class="btn secondary" data-submit-label="إضافة مشروع +">إضافة مشروع +</button><button class="btn ghost-reset" type="button" data-profile-cancel hidden>إلغاء التعديل</button></div></form>
+     </article>
+     <article class="panel profile-list-panel"><div class="panel-head"><div><p class="eyebrow">ACHIEVEMENTS</p><h2>الإنجازات والشهادات</h2></div><span class="badge" id="profileCountAchievements">0</span></div><div id="profileListAchievements" class="profile-entries"></div>
+      <form class="profile-entry-form" data-profile-form="achievements"><input type="hidden" name="id"><div class="profile-fields"><label>الإنجاز / الشهادة<input name="title" maxlength="130" required></label><label>التاريخ<input name="date" type="date"></label><label class="profile-wide">وصف مختصر<textarea name="details" maxlength="500" rows="2"></textarea></label></div><div class="profile-form-actions"><button type="submit" class="btn secondary" data-submit-label="إضافة إنجاز +">إضافة إنجاز +</button><button class="btn ghost-reset" type="button" data-profile-cancel hidden>إلغاء التعديل</button></div></form>
+     </article>
+     <article class="panel profile-list-panel"><div class="panel-head"><div><p class="eyebrow">LIFE GOALS</p><h2>أهداف المستقبل</h2></div><span class="badge" id="profileCountGoals">0</span></div><div id="profileListGoals" class="profile-entries"></div>
+      <form class="profile-entry-form" data-profile-form="goals"><input type="hidden" name="id"><div class="profile-fields"><label>الهدف<input name="title" maxlength="130" required></label><label>الموعد المستهدف<input name="date" type="date"></label><label>الحالة<select name="status"><option value="أخطط">أخطط</option><option value="جاري التنفيذ">جاري التنفيذ</option><option value="متحقق">متحقق</option></select></label><label class="profile-wide">الخطة<textarea name="details" maxlength="500" rows="2"></textarea></label></div><div class="profile-form-actions"><button type="submit" class="btn secondary" data-submit-label="إضافة هدف +">إضافة هدف +</button><button class="btn ghost-reset" type="button" data-profile-cancel hidden>إلغاء التعديل</button></div></form>
+     </article>
+     <article class="panel profile-list-panel"><div class="panel-head"><div><p class="eyebrow">MY JOURNEY</p><h2>الخط الزمني لحياتي</h2></div><span class="badge" id="profileCountJourney">0</span></div><div id="profileListJourney" class="profile-entries journey-entries"></div>
+      <form class="profile-entry-form" data-profile-form="journey"><input type="hidden" name="id"><div class="profile-fields"><label>الحدث المهم<input name="title" maxlength="130" required></label><label>التاريخ<input name="date" type="date"></label><label class="profile-wide">التفاصيل<textarea name="details" maxlength="500" rows="2"></textarea></label></div><div class="profile-form-actions"><button type="submit" class="btn secondary" data-submit-label="إضافة حدث +">إضافة حدث +</button><button class="btn ghost-reset" type="button" data-profile-cancel hidden>إلغاء التعديل</button></div></form>
+     </article>
+     <article class="panel profile-list-panel"><div class="panel-head"><div><p class="eyebrow">MY DOCUMENTS</p><h2>المستندات والروابط</h2></div><span class="badge" id="profileCountDocuments">0</span></div><p class="hint">تقدر تسجل اسم المستند ورابطه (مثل رابط CV أو شهادة). دي روابط مرجعية فقط، وليست رفع ملفات أو تخزين PDF داخل الموقع. تأكد من إعدادات مشاركة الملف في الخدمة الأصلية.</p><div id="profileListDocuments" class="profile-entries"></div>
+      <form class="profile-entry-form" data-profile-form="documents"><input type="hidden" name="id"><div class="profile-fields"><label>اسم المستند<input name="title" maxlength="130" required placeholder="مثال: CV"></label><label>النوع<select name="kind"><option value="CV">CV</option><option value="شهادة">شهادة</option><option value="مستند">مستند</option><option value="رابط">رابط</option></select></label><label class="profile-wide">رابط المستند<input name="url" type="url" inputmode="url" dir="ltr" maxlength="800" placeholder="https://..." required></label><label class="profile-wide">ملاحظة (اختياري)<textarea name="details" maxlength="300" rows="2"></textarea></label></div><div class="profile-form-actions"><button type="submit" class="btn secondary" data-submit-label="حفظ رابط +">حفظ رابط +</button><button class="btn ghost-reset" type="button" data-profile-cancel hidden>إلغاء التعديل</button></div></form>
+     </article>
+     <article class="panel profile-settings"><div class="panel-head"><div><p class="eyebrow">ACCOUNT SETTINGS</p><h2>الحفظ والمزامنة والخصوصية</h2></div><span class="badge">PRIVATE</span></div>
+      <p class="hint">البيانات تُحفظ محليًا على الجهاز أولًا. المزامنة بين الهاتف والكمبيوتر تعمل فقط بعد تفعيل CLOUD SYNC وتسجيل الدخول بنفس الحساب. رمز lyf قفل واجهة وليس حماية حساب.</p>
+      <div class="profile-settings-actions"><button id="profileCloudOpen" class="btn primary" type="button">☁ CLOUD SYNC</button><button id="profileExport" class="btn secondary" type="button">↓ تنزيل نسخة JSON</button><label class="btn secondary profile-upload">↑ استيراد نسخة احتياطية<input id="profileImport" type="file" accept="application/json" hidden></label></div>
+      <p class="hint">لا ترفع ملفات JSON الشخصية أو صور ومستندات خاصة إلى مستودع GitHub العام.</p>
+     </article>
+    </div>
    </section>
   </main>
   <footer class="footer"><strong>LEITH<span>.</span> CORPORATION</strong><span>YOUR LIFE. YOUR COMPANY.</span><small>الحفظ المحلي دائمًا • المزامنة المشفّرة بحسابك عند تفعيل CLOUD SYNC.</small></footer>

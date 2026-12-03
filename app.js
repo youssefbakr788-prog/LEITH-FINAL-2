@@ -1,5 +1,5 @@
 'use strict';
-/* LEITH V4.2 — Arabic RTL / GitHub Pages. No network or cloud calls.
+/* LEITH V6 — Arabic RTL / GitHub Pages, optional Supabase sync.
    Keep the historical storage key and old fields to preserve existing browser data. */
 const STORAGE_KEY='leith_corporation_v1';
 const BACKUP_KEY='leith_corporation_last_good_v1';
@@ -18,6 +18,10 @@ const dailyDate=day=>new Date(`${day}T12:00:00`).toLocaleDateString('ar-EG',{wee
 const sum=(xs,key)=>xs.reduce((a,x)=>a+(Number(x[key])||0),0);
 const validDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(new Date(`${v}T12:00:00`).getTime());
 const noop=()=>{};
+const PROFILE_LIST_KEYS=['career','projects','achievements','goals','journey','documents'];
+function blankProfile(){return {name:'',title:'',birthdate:'',country:'',city:'',university:'',faculty:'',major:'',gradYear:'',about:'',career:[],projects:[],achievements:[],goals:[],journey:[],documents:[]}}
+function normalizeProfile(){const def=blankProfile();if(!state.myProfileV1||typeof state.myProfileV1!=='object'||Array.isArray(state.myProfileV1))state.myProfileV1=def;else{state.myProfileV1={...def,...state.myProfileV1};for(const key of PROFILE_LIST_KEYS)if(!Array.isArray(state.myProfileV1[key]))state.myProfileV1[key]=[]}}
+
 function defaults(){return {version:1,start:today(),workoutIndex:0,time:[],sets:{},finished:{},body:[],foods:[],water:[],sleep:{},habits:['جيم','الصلاة','النوم','أذكار الصباح','أذكار المساء','قرآن','تحويش يومي','مذاكرة','قراءة'],habitChecks:{},prayers:{},faith:{},study:[],finance:[],projects:[],tasks:[],goals:[],titan01:{habits:{},activity:{}},juzAmma:{},redaJournal:{},learningRoadmap:{}}}
 let state=defaults();let readOnly=false;let originalRaw='';
 try{originalRaw=localStorage.getItem(STORAGE_KEY)||'';if(originalRaw){const old=JSON.parse(originalRaw);if(!old || typeof old!=='object' || Array.isArray(old))throw Error('Invalid data');state={...state,...old};}}catch(e){readOnly=true;console.warn('LEITH storage is invalid or unavailable',e)}
@@ -27,6 +31,7 @@ if(Array.isArray(state.juzAmma)){const previous=state.juzAmma;state.juzAmma={};p
 for(const k of ['prayers','faith','sleep','habitChecks','finished','juzAmma','redaJournal','learningRoadmap']) if(!state[k]||typeof state[k]!=='object'||Array.isArray(state[k]))state[k]={};
 if(!state.titan01||typeof state.titan01!=='object')state.titan01={};
 for(const k of ['habits','activity'])if(!state.titan01[k]||typeof state.titan01[k]!=='object')state.titan01[k]={};
+normalizeProfile();
 let lastSavedSnapshot=JSON.parse(JSON.stringify(state));
 function status(t,bad=false){const e=$('saveStatus');if(e){e.textContent=t;e.classList.toggle('error',bad)}}
 function save(){
@@ -39,9 +44,9 @@ $('importFile').addEventListener('change',async e=>{
  const file=e.target.files?.[0];if(!file)return;
  try{const input=JSON.parse(await file.text());if(!input||typeof input!=='object'||!Array.isArray(input.finance)||!Array.isArray(input.time)||!Array.isArray(input.habits)||input.version!==1)throw Error('Wrong format');if(!confirm('استيراد النسخة هيستبدل بيانات LEITH الحالية على المتصفح ده. اتأكد إنك صدّرت نسخة من بياناتك الأول. تكمل؟'))return;localStorage.setItem(BACKUP_KEY,localStorage.getItem(STORAGE_KEY)||'');cloudRecordChange(lastSavedSnapshot,input);localStorage.setItem(STORAGE_KEY,JSON.stringify(input));location.reload()}catch{alert('ملف غير صالح أو مش نسخة LEITH متوافقة. ما اتغيرتش البيانات.')}finally{e.target.value=''}
 });
-/* Routing: ONLY seven visible destinations. Legacy links redirect safely. */
-const routes=['leith','rizq','idris','reda','noor','atlas','reports'];
-const aliases={ceo:'leith','leith-ai':'leith',briefing:'leith',tasks:'leith',goals:'leith',time:'leith',health:'atlas',faith:'noor',mind:'idris',finance:'rizq',habits:'reda',vision:'leith',library:'leith',memory:'leith'};
+/* Routing: eight visible destinations. Legacy links redirect safely. */
+const routes=['leith','rizq','idris','reda','noor','atlas','reports','profile'];
+const aliases={ceo:'leith','leith-ai':'leith',briefing:'leith',tasks:'leith',goals:'leith',time:'leith',health:'atlas',faith:'noor',mind:'idris',finance:'rizq',habits:'reda',vision:'leith',library:'leith',memory:'leith','my-profile':'profile',identity:'profile'};
 function route(){let name=decodeURIComponent(location.hash.replace(/^#/,''))||'leith';name=aliases[name]||name;if(!routes.includes(name))name='leith';document.querySelectorAll('.view').forEach(e=>e.classList.toggle('active',e.id===name));document.querySelectorAll('[data-nav]').forEach(e=>{const active=e.dataset.nav===name;e.classList.toggle('active',active);if(active)e.setAttribute('aria-current','page');else e.removeAttribute('aria-current')});txt('topTitle',name.toUpperCase());closeNav();window.scrollTo({top:0,behavior:'instant'});}
 const nav=$('sidebar'),veil=$('navOverlay');
 function openNav(){nav.classList.add('open');veil.hidden=false;$('menuBtn').setAttribute('aria-expanded','true');document.body.style.overflow='hidden'}
@@ -119,12 +124,86 @@ $('atlasFoodForm').onsubmit=e=>{e.preventDefault();const name=$('atlasFoodName')
 $('atlasFoodList').onclick=e=>{const b=e.target.closest('[data-food-del]');if(!b)return;state.foods=state.foods.filter(x=>String(x.id)!==b.dataset.foodDel);if(save())renderAll()};
 /* REPORTS: transparently distinguish records vs real-world activity. */
 function renderReports(){const day=today(),open=state.tasks.filter(x=>!x.done).length,completed=state.tasks.filter(x=>x.done).length,minutes=sum(state.time.filter(x=>x.date===day),'minutes'),prayerCount=prayers.filter(x=>state.prayers[day]?.[x]===true).length,study=sum(state.study.filter(x=>x.date===day),'minutes'),finance=financeTotals(),habitCount=state.habits.filter(h=>!!state.habitChecks[day]?.[h]).length,water=sum(state.water.filter(x=>x.date===day),'amount');const stats=[['وقت مسجل اليوم',`${number(minutes)} د`,'من 1,440 دقيقة'],['مهام مكتملة',`${completed} / ${state.tasks.length}`,'إجمالي المهام'],['الصلاة المسجلة اليوم',`${prayerCount} / 5`,'غير المسجل مش معناه لم تُصلّ'],['المذاكرة المسجلة اليوم',`${number(study)} د`,'جلسات مسجلة']];$('reportStats').innerHTML=stats.map(([title,val,desc])=>`<article class="stat"><small>${esc(title)}</small><strong>${esc(val)}</strong><em>${esc(desc)}</em></article>`).join('');const sections=[['RIZQ',`${money(finance.balance)} ج.م — صافي العمليات`],['IDRIS',`${number(study)} دقيقة مذاكرة اليوم`],['REDA',`${habitCount} / ${state.habits.length} عادة مسجلة`],['NOOR',`${prayerCount} / 5 صلاة مسجلة`],['ATLAS',`${number(water)} مل مياه مسجلة اليوم`]];$('reportDepartments').innerHTML=sections.map(([name,val])=>`<div><b>${name}</b><small>${val}</small></div>`).join('');$('reportBars').innerHTML=Array.from({length:7},(_,i)=>{const d=shiftDate(day,i-6),val=sum(state.time.filter(x=>x.date===d),'minutes');return `<div class="report-bar"><small>${d.slice(5)}</small><div class="line"><i style="width:${Math.min(100,Math.max(0,val/1440*100))}%"></i></div><small>${number(val)} د</small></div>`}).join('');const model=`التاريخ: ${dailyDate(day)}.\nالمهام: ${open} مفتوحة و${completed} مكتملة من إجمالي سجلك.\nالوقت: ${number(minutes)} دقيقة مسجلة، والباقي ${number(Math.max(0,1440-minutes))} دقيقة غير مسجلة.\nNOOR: ${prayerCount} من 5 صلوات محددة في السجل.\nIDRIS: ${number(study)} دقيقة مذاكرة مسجلة.\nATLAS: ${(water/1000).toFixed(2)} لتر مياه مسجلة.\n\nده تقرير من السجل المحلي فقط، وعدم التسجيل مش معناه إنك ما عملتش النشاط.`;txt('reportNarrative',model);txt('homeReportText',`${open} مهام مفتوحة · ${number(minutes)} دقيقة مسجلة · ${prayerCount}/5 صلوات مسجلة.`)}
-function renderGreeting(){const hour=new Date().getHours();const greet=hour<12?'صباح الخير':hour<18?'مساء الخير':'أهلًا بيك';txt('greeting',`${greet}، يوسف`);const goals=Array.isArray(state.goals)?state.goals.length:0;const tasks=state.tasks.filter(x=>!x.done).length;txt('briefText',`قدامك ${tasks} مهمة مفتوحة${goals?'، و'+goals+' هدف مسجل':''}. سجّل يومك في الإدارات وشوف تقدمك من غير أرقام متخيلة.`)}
-function renderAll(){renderGreeting();renderTime();renderTasks();renderRizq();renderIdris();renderReda();renderNoor();renderAtlas();renderReports()}
+function renderGreeting(){const hour=new Date().getHours();const greet=hour<12?'صباح الخير':hour<18?'مساء الخير':'أهلًا بيك';txt('greeting',`${greet}، ${state.myProfileV1?.name?.trim()?.split(/\s+/)[0]||'يوسف'}`);const goals=Array.isArray(state.goals)?state.goals.length:0;const tasks=state.tasks.filter(x=>!x.done).length;txt('briefText',`قدامك ${tasks} مهمة مفتوحة${goals?'، و'+goals+' هدف مسجل':''}. سجّل يومك في الإدارات وشوف تقدمك من غير أرقام متخيلة.`)}
+function renderAll(){renderGreeting();renderTime();renderTasks();renderRizq();renderIdris();renderReda();renderNoor();renderAtlas();renderReports();renderProfile()}
+
+/* ───────── V6 PRIVATE PROFILE ─────────
+ * No images or binaries. All profile data lives in the same v1 state document,
+ * so the existing JSON backups and optional Supabase JSON sync include it.
+ * Escape every user-entered value in HTML and only accept http(s) document URLs.
+ */
+const PROFILE_EMPTY='لسه مفيش تسجيلات. تقدر تضيف أول عنصر تحت.';
+function profileGoodUrl(raw){try{const u=new URL(String(raw||''));return ['https:','http:'].includes(u.protocol)?u.href:''}catch{return ''}}
+function profileAge(birthday){if(!validDate(birthday))return null;const dt=new Date(`${birthday}T12:00:00`),n=new Date();let years=n.getFullYear()-dt.getFullYear();if(n.getMonth()<dt.getMonth()||(n.getMonth()===dt.getMonth()&&n.getDate()<dt.getDate()))years--;return years>=0&&years<=120?years:null}
+function renderProfile(){
+ const p=state.myProfileV1||blankProfile();
+ txt('profileSummaryName',p.name?.trim()||'اسمك لسه مش متسجل');
+ txt('profileSummaryTitle',p.title||'أضف المسمى المهني أو الدراسي');
+ txt('profileSummaryAbout',p.about||'اكتب نبذة مختصرة عن نفسك وطموحك.');
+ txt('profileSummaryLocation',[p.city,p.country].filter(Boolean).join('، ')||'البلد والمدينة: غير مسجل');
+ const age=profileAge(p.birthdate);txt('profileSummaryAge',age!==null?`${age} سنة · ${p.birthdate}`:(p.birthdate||'تاريخ الميلاد: غير مسجل'));
+ txt('profileEduSummary',[p.university,p.major,p.gradYear].filter(Boolean).join(' • ')||'الدراسة: غير مسجلة');
+ const fin=financeTotals();txt('profileRizq',money(fin.balance)+' ج.م');
+ txt('profileIdris',number(sum(state.study,'minutes'))+' د');
+ const weights=state.body.filter(x=>Number.isFinite(Number(x.bodyWeight))&&Number(x.bodyWeight)>0).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+ txt('profileAtlas',weights.length?number(weights[0].bodyWeight)+' كجم':'غير مسجل');
+ for(const key of PROFILE_LIST_KEYS){
+  const items=Array.isArray(p[key])?p[key]:[],holder=$('profileList'+key[0].toUpperCase()+key.slice(1));
+  txt('profileCount'+key[0].toUpperCase()+key.slice(1),items.length);
+  if(!holder)continue;
+  holder.innerHTML=items.length?items.slice().sort((a,b)=>key==='journey'?String(b.date||'').localeCompare(String(a.date||'')):0).map(item=>{
+    const meta=key==='career'?[item.org,item.period]:key==='projects'||key==='goals'?[item.status,item.date]:key==='documents'?[item.kind]:[item.date];
+    const link=key==='documents'?profileGoodUrl(item.url):'';
+    return `<div class="profile-entry"><div class="profile-entry-body"><b>${esc(item.title)}</b>${meta.filter(Boolean).length?`<div class="profile-entry-meta">${meta.filter(Boolean).map(esc).join(' • ')}</div>`:''}${item.details?`<p>${esc(item.details)}</p>`:''}${link?`<a class="profile-doc-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">فتح الرابط ↗</a>`:''}</div><div class="profile-entry-buttons"><button type="button" data-profile-edit="${key}" data-entry-id="${esc(item.id)}" aria-label="تعديل ${esc(item.title)}">تعديل</button><button type="button" class="danger" data-profile-delete="${key}" data-entry-id="${esc(item.id)}" aria-label="حذف ${esc(item.title)}">حذف</button></div></div>`
+  }).join(''):`<p class="empty">${PROFILE_EMPTY}</p>`;
+ }
+}
+function profileFillIdentity(){const f=$('profileIdentityForm'),p=state.myProfileV1||blankProfile();for(const el of f.querySelectorAll('[name]'))el.value=p[el.name]??'';}
+function profileToggleEdit(open){$('profileEditPanel').hidden=!open;$('profileEditToggle').setAttribute('aria-expanded',String(open));if(open){profileFillIdentity();$('profileEditPanel').scrollIntoView({behavior:'smooth',block:'start'})}}
+$('profileEditToggle').onclick=()=>profileToggleEdit($('profileEditPanel').hidden);
+$('profileEditCancel').onclick=()=>profileToggleEdit(false);
+$('profileIdentityForm').onsubmit=e=>{
+ e.preventDefault();const form=e.currentTarget,p=state.myProfileV1||blankProfile(),next={...p};
+ for(const el of form.querySelectorAll('[name]'))next[el.name]=el.value.trim();
+ if(!next.name){txt('profileIdentityStatus','اكتب الاسم الأول.');return}
+ if(next.birthdate&&(!validDate(next.birthdate)||profileAge(next.birthdate)===null)){txt('profileIdentityStatus','تاريخ الميلاد غير صحيح.');return}
+ state.myProfileV1=next;
+ if(save()){profileToggleEdit(false);txt('profileIdentityStatus','');renderAll()}
+};
+function profileResetForm(form){form.reset();form.elements.namedItem('id').value='';const b=form.querySelector('[type="submit"]');b.textContent=b.dataset.submitLabel||'إضافة +';form.querySelector('[data-profile-cancel]').hidden=true}
+for(const f of document.querySelectorAll('[data-profile-form]')){
+ f.querySelector('[data-profile-cancel]').onclick=()=>profileResetForm(f);
+ f.addEventListener('submit',e=>{
+  e.preventDefault();const key=f.dataset.profileForm;if(!PROFILE_LIST_KEYS.includes(key))return;
+  const item={};for(const el of f.querySelectorAll('[name]'))item[el.name]=el.value.trim();
+  if(!item.title){alert('اكتب عنوان العنصر.');return}
+  if(key==='documents'){const url=profileGoodUrl(item.url);if(!url){alert('اكتب رابط http أو https صالح.');return}item.url=url}
+  if(item.date&&!validDate(item.date)){alert('راجع تاريخ العنصر.');return}
+  const profile=state.myProfileV1||blankProfile();const list=profile[key]||[];const oldIndex=item.id?list.findIndex(x=>String(x.id)===item.id):-1;
+  if(oldIndex>=0)list[oldIndex]={...list[oldIndex],...item};else{item.id=uid();list.push(item)}
+  profile[key]=list;state.myProfileV1=profile;
+  if(save()){profileResetForm(f);renderAll()}
+ });
+}
+$('profile').addEventListener('click',e=>{
+ const edit=e.target.closest('[data-profile-edit]'),del=e.target.closest('[data-profile-delete]');const b=edit||del;if(!b)return;
+ const key=edit?edit.dataset.profileEdit:del.dataset.profileDelete;
+ if(!PROFILE_LIST_KEYS.includes(key))return;
+ const id=b.dataset.entryId,list=state.myProfileV1[key]||[],item=list.find(x=>String(x.id)===id);
+ if(!item)return;
+ if(del){if(!confirm(`حذف «${item.title}» من MY PROFILE؟`))return;state.myProfileV1[key]=list.filter(x=>String(x.id)!==id);if(save())renderAll();return}
+ const f=document.querySelector(`[data-profile-form="${key}"]`);if(!f)return;
+ for(const input of f.querySelectorAll('[name]'))input.value=item[input.name]??'';
+ f.querySelector('[type="submit"]').textContent='✓ حفظ التعديل';f.querySelector('[data-profile-cancel]').hidden=false;
+ f.scrollIntoView({behavior:'smooth',block:'center'});f.querySelector('[name="title"]').focus({preventScroll:true});
+});
+$('profileCloudOpen').onclick=cloudOpen;
+$('profileExport').onclick=exportJson;
+$('profileImport').onchange=e=>{const input=$('importFile');const file=e.target.files?.[0];if(!file)return;try{const dt=new DataTransfer();dt.items.add(file);input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}))}catch(err){alert('تعذر قراءة الملف؛ استعمل زر استيراد البيانات الموجود بالقائمة.')}finally{e.target.value=''}};
+
 route();renderAll();if(readOnly)status('⚠️ النسخة القديمة غير مقروءة — الحفظ متوقف',true);
 
-
-/* ───────── V5 SAFE CLOUD SYNC ─────────
+/* ───────── V6 SAFE CLOUD SYNC (retains V5 schema) ─────────
  * Existing local state is the always-on offline-first store.
  * Supabase database is an opt-in authenticated replica.
  * All edits are persisted locally, then queued as granular patches and sent
@@ -212,6 +291,7 @@ function cloudIsCompatible(v){return isObject(v)&&v.version===1&&Array.isArray(v
 function cloudLocalHasUserData(v){return ['time','body','foods','water','study','finance','tasks','goals','projects'].some(k=>Array.isArray(v[k])&&v[k].length>0)
  || ['prayers','faith','sleep','habitChecks','finished','juzAmma','redaJournal','learningRoadmap'].some(k=>isObject(v[k])&&Object.keys(v[k]).length>0)
  || Boolean(isObject(v.titan01)&&(Object.keys(v.titan01.habits||{}).length||Object.keys(v.titan01.activity||{}).length))
+ || (isObject(v.myProfileV1)&&((v.myProfileV1.name||v.myProfileV1.about||v.myProfileV1.title||v.myProfileV1.birthdate||v.myProfileV1.university||v.myProfileV1.major)||PROFILE_LIST_KEYS.some(k=>Array.isArray(v.myProfileV1[k])&&v.myProfileV1[k].length)))
  || JSON.stringify(v.habits)!==JSON.stringify(defaults().habits);
 }
 function cloudApplyRemote(remote){
@@ -219,7 +299,7 @@ function cloudApplyRemote(remote){
  if(JSON.stringify(state)===JSON.stringify(remote))return;
  try{const prev=localStorage.getItem(STORAGE_KEY);if(prev&&prev!==JSON.stringify(remote))localStorage.setItem(BACKUP_KEY,prev);localStorage.setItem(STORAGE_KEY,JSON.stringify(remote))}
  catch(e){throw Error('تعذّر تحديث بيانات الجهاز. تأكد من مساحة التخزين.')} 
- state={...defaults(),...copyData(remote)};lastSavedSnapshot=copyData(state);renderAll();
+ state={...defaults(),...copyData(remote)};normalizeProfile();lastSavedSnapshot=copyData(state);renderAll();
 }
 function cloudSchedule(delay=450){if(!cloud.uid||!cloud.ready)return;clearTimeout(cloud.timer);cloud.timer=setTimeout(()=>cloudSyncNow(),delay)}
 async function cloudGetRemote(){const {data,error}=await cloud.client.from('leith_cloud_state').select('revision,data').eq('user_id',cloud.uid).maybeSingle();if(error)throw error;return data||{revision:0,data:defaults()}}
@@ -352,9 +432,10 @@ $('cloudSignout').onclick=async()=>{
 window.addEventListener('online',()=>{if(!cloud.client&&cloudPublicConfig.key)void cloudConnect();else if(cloud.uid){if(cloud.ready)cloudSchedule(60);else void cloudBootstrap()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cloud.ready)cloudSchedule(60)});
 window.addEventListener('storage',e=>{
- if(e.key===STORAGE_KEY && e.newValue){try{const next=JSON.parse(e.newValue);if(cloudIsCompatible(next)){state={...defaults(),...next};lastSavedSnapshot=copyData(state);renderAll();if(cloud.ready)cloudSchedule(150)}}catch{}}
+ if(e.key===STORAGE_KEY && e.newValue){try{const next=JSON.parse(e.newValue);if(cloudIsCompatible(next)){state={...defaults(),...next};normalizeProfile();lastSavedSnapshot=copyData(state);renderAll();if(cloud.ready)cloudSchedule(150)}}catch{}}
 });
 // Polling is a fallback if Realtime is unavailable. It doesn't require
 // browser background execution and avoids claiming background notifications.
 setInterval(()=>{if(!document.hidden&&cloud.ready)cloudSchedule(0)},15000);
 void cloudConnect();
+
