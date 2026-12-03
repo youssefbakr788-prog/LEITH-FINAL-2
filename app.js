@@ -399,3 +399,5 @@ el('titanSleepForm').onsubmit=e=>{e.preventDefault();const hours=Number(el('tita
 const titanOldRenderHealth=renderHealth;
 renderHealth=function(){titanOldRenderHealth();renderTitan()};
 renderTitan();
+
+;(()=>{const n=document.querySelector('.tabs'),b=document.getElementById('menuToggle'),s=document.getElementById('drawerShade');function toggle(open){n.classList.toggle('open',open);s.hidden=!open;b.setAttribute('aria-expanded',String(open));}b.onclick=()=>toggle(!n.classList.contains('open'));s.onclick=()=>toggle(false);n.addEventListener('click',e=>{if(e.target.closest('a'))toggle(false)});document.addEventListener('keydown',e=>{if(e.key==='Escape')toggle(false)});document.getElementById('drawerExport').onclick=()=>document.getElementById('exportBtn').click();document.getElementById('drawerImport').onclick=()=>document.getElementById('importFile').click();})();
