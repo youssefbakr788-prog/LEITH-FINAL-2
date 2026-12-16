@@ -42,3 +42,6 @@
 
 ## Obsidian V6
 Retains V4 storage key and existing cloud/Google files. Adds bodyComposition to the existing appState, spider chart and prayer lanterns. Import private body JSON via ATLAS > Body Composition > Import JSON, then Save. Do not publish the private JSON. Older V4 clients can discard the new field when saving, so update both devices before syncing. Export local and cloud backups first. Live cloud and browser tests are not verified. PIN is only a local UI lock.
+
+## V7 — Realism prototype
+New realism.js/css layer preserves the V6 files and storage key. Canvas avatar uses procedural ellipsoids projected from 3D coordinates; it is not a clinical anatomical mesh or photorealistic body scan. Glass water and three savings jars use CSS shading. Import the private JSON through ATLAS > file import; never upload private measurements to a public repository. Existing cloud code is unchanged and not live-tested. Browser navigation was blocked in the test environment; JavaScript syntax checks only. NOOR tree, Sleep Radar, IDRIS and Life Wheel retain their earlier implementations. No new external dependencies. Back up existing data before replacing files.
