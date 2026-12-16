@@ -39,3 +39,6 @@
 - Branding fuses Egyptian lotus + pyramid/Benben silhouette + eight-point Islamic ornamentation.
 - Steel / lapis blue / silver / black. No old large L orbit on the home hero.
 - Full support for desktop 1920, 4K, tablet, Android/iPhone widths.
+
+## Obsidian V6
+Retains V4 storage key and existing cloud/Google files. Adds bodyComposition to the existing appState, spider chart and prayer lanterns. Import private body JSON via ATLAS > Body Composition > Import JSON, then Save. Do not publish the private JSON. Older V4 clients can discard the new field when saving, so update both devices before syncing. Export local and cloud backups first. Live cloud and browser tests are not verified. PIN is only a local UI lock.
