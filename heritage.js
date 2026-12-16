@@ -10,16 +10,16 @@
   const shifted=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return iso(d);};
   function read(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch{return {}}}
   function write(next){try{localStorage.setItem(KEY,JSON.stringify(next));window.dispatchEvent(new CustomEvent('leith:v4-update',{detail:{lifeRatings:next.lifeRatings,weeklyReviews:next.weeklyReviews}}));window.dispatchEvent(new Event('leith:local-changed'));return true}catch(e){console.warn('V4 extras save:',e);alert('التخزين المحلي غير متاح. لم يتم حفظ التغييرات؛ صدّر نسخة بيانات.');return false}}
-  const labels=[['faith','الدين'],['body','الصحة'],['mind','العقل'],['skills','المهارات'],['career','المستقبل'],['money','المال'],['balance','التوازن']];
+  const labels=[['faith','الدين'],['body','الصحة'],['mind','العقل'],['skills','المهارات'],['career','المستقبل'],['money','المال'],['balance','العلاقات']];
   const vals=s=>labels.map(([k])=>Math.min(10,Math.max(0,Math.round(Number(s.lifeRatings?.[k])||0))));
   function chart(values){
-    const X=150,Y=150,R=116,N=7;
-    const poly=v=>v.map((n,i)=>{const a=-Math.PI/2+i*2*Math.PI/N,rad=R*n/10;return `${(X+Math.cos(a)*rad).toFixed(1)},${(Y+Math.sin(a)*rad).toFixed(1)}`}).join(' ');
-    const polygons=[2,4,6,8,10].map(n=>`<polygon points="${poly(Array(N).fill(n))}" fill="none" stroke="#314761" stroke-width="1"/>`).join('');
-    const axes=labels.map((_,i)=>{const a=-Math.PI/2+i*2*Math.PI/N;return `<line x1="${X}" y1="${Y}" x2="${(X+R*Math.cos(a)).toFixed(1)}" y2="${(Y+R*Math.sin(a)).toFixed(1)}" stroke="#314761"/>`}).join('');
-    const dots=values.map((v,i)=>{const a=-Math.PI/2+i*2*Math.PI/N,r=R*v/10;return `<circle cx="${X+r*Math.cos(a)}" cy="${Y+r*Math.sin(a)}" r="3.6" fill="#D5EEFF"/>`}).join('');
-    return `<defs><linearGradient id="v4Gradient" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8CC7FF" stop-opacity=".63"/><stop offset="1" stop-color="#2676DB" stop-opacity=".21"/></linearGradient></defs>${polygons}${axes}<polygon points="${poly(values)}" fill="url(#v4Gradient)" stroke="#77B9FF" stroke-width="3"/>${dots}<circle cx="150" cy="150" r="3" fill="#C8E3FF"/>`;
+    const colors=['#52c7a1','#60b9ef','#a797ef','#8593ff','#d1ad77','#ebc65e','#df8da9'];
+    const rings=[24,48,72,96,120].map(r=>`<circle cx="150" cy="150" r="${r}" fill="none" stroke="#344560"/>`).join('');
+    const sectors=values.map((v,i)=>{const a=-90+i*360/7;return `<g transform="rotate(${a} 150 150)"><path d="M150 150 L258 100 A119 119 0 0 1 258 200 Z" fill="${colors[i]}" fill-opacity=".12"/><path class="wheel-sector" style="transform:scale(${v/10});transform-origin:150px 150px" d="M150 150 L258 100 A119 119 0 0 1 258 200 Z" fill="${colors[i]}" fill-opacity=".65" stroke="${colors[i]}"/></g>`}).join('');
+    const captions=labels.map((l,i)=>{const a=(-90+i*360/7)*Math.PI/180;return `<text x="${150+137*Math.cos(a)}" y="${154+137*Math.sin(a)}" text-anchor="middle" font-size="10" fill="${colors[i]}">${l[1]}</text>`}).join('');
+    return rings+sectors+captions+`<circle cx="150" cy="150" r="34" fill="#172840" stroke="#9cb9e3"/><text x="150" y="151" text-anchor="middle" font-size="22" fill="white">${Math.round(values.reduce((a,b)=>a+b,0)/70*100)}%</text><text x="150" y="167" text-anchor="middle" font-size="8" fill="#adc5df">LIFE SCORE</text>`;
   }
+
   const ayat=[
     ['وَقُل رَّبِّ زِدْنِي عِلْمًا','سورة طه · الآية 114'],
     ['فَإِنَّ مَعَ الْعُسْرِ يُسْرًا','سورة الشرح · الآية 5'],
