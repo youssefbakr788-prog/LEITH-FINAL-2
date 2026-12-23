@@ -25,7 +25,7 @@
     {day:'الخميس',title:'تحمل تدريجي',detail:'مشي متدرج أو عجلة 30 دقيقة حسب القدرة.'},
     {day:'الجمعة',title:'راحة وتقييم',detail:'نوم كفاية، متابعة الإجهاد، ومراجعة الأسبوع.'}
   ];
-  const base = () => ({version:VERSION,tasks:[],goals:[],focus:[],surahs:[],faithDays:{},noorNote:'',transactions:[],monthlyBudget:0,envelopes:{savings:0,personal:0,future:0},projects:[],courses:[],idrisNote:'',atlasDays:{},lifeRatings:{faith:0,body:0,mind:0,skills:0,career:0,money:0,balance:0},weeklyReviews:[],bodyComposition:{}});
+  const base = () => ({version:VERSION,tasks:[],goals:[],focus:[],surahs:[],faithDays:{},noorNote:'',transactions:[],monthlyBudget:0,envelopes:{savings:0,personal:0,future:0},projects:[],courses:[],idrisNote:'',atlasDays:{},lifeRatings:{faith:0,body:0,mind:0,skills:0,career:0,money:0,balance:0},weeklyReviews:[],bodyComposition:{},sentinel:{}});
   const uid = () => typeof crypto!=='undefined'&&crypto.randomUUID ? crypto.randomUUID() : `id_${Date.now()}_${Math.random().toString(36).slice(2)}`;
   let state = base(), taskFilter='open', currentRoute='leith', atlasSelected=today(), toastTimer, focusTimerInterval=null, focusTimerEnd=null, timerLength=25*60, timerRemaining=timerLength, lastSavedGood=true;
   function normalize(data){
@@ -39,6 +39,7 @@
     if(data.lifeRatings&&typeof data.lifeRatings==='object'&&!Array.isArray(data.lifeRatings))for(const k of Object.keys(d.lifeRatings))d.lifeRatings[k]=Math.max(0,Math.min(10,Math.round(Number(data.lifeRatings[k])||0)));
     if(Array.isArray(data.weeklyReviews))d.weeklyReviews=data.weeklyReviews.slice(-100).filter(x=>x&&typeof x.win==='string'&&typeof x.improve==='string').map(x=>({date:String(x.date||'').slice(0,10),win:x.win.slice(0,500),improve:x.improve.slice(0,500)}));
     if(data.bodyComposition && typeof data.bodyComposition==='object' && !Array.isArray(data.bodyComposition)) d.bodyComposition=data.bodyComposition;
+    if(data.sentinel && typeof data.sentinel==='object' && !Array.isArray(data.sentinel)) d.sentinel=data.sentinel;
     d.version=VERSION;
     d.surahs=d.surahs.filter(x=>Number.isInteger(x)&&x>=78&&x<=114);
     return d;
@@ -200,10 +201,10 @@
   function timerTick(){if(!focusTimerEnd)return;timerRemaining=Math.max(0,Math.ceil((focusTimerEnd-Date.now())/1000));updateTimer();if(timerRemaining<=0){clearInterval(focusTimerInterval);focusTimerInterval=null;focusTimerEnd=null;state.focus.push({id:uid(),title:'جلسة IDRIS',minutes:timerLength/60,date:today()});saveAndRender('dashboard');showToast('✓ برافو! خلصت جلسة التركيز واتسجلت.');timerRemaining=timerLength;updateTimer();}}
   function toggleTimer(){if(focusTimerEnd){timerRemaining=Math.max(0,Math.ceil((focusTimerEnd-Date.now())/1000));focusTimerEnd=null;clearInterval(focusTimerInterval);focusTimerInterval=null;updateTimer();return;}focusTimerEnd=Date.now()+timerRemaining*1000;focusTimerInterval=setInterval(timerTick,300);updateTimer();}
   function resetTimer(){focusTimerEnd=null;clearInterval(focusTimerInterval);focusTimerInterval=null;timerRemaining=timerLength;updateTimer();}
-  function init(){load();window.addEventListener("leith:obsidian-save",e=>{const r=e.detail;if(!r||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!Number.isFinite(r.weight))return;state.bodyComposition[r.date]=r;saveAndRender("atlas");showToast("تم حفظ قياس الجسم");});if(!localStorage.getItem(KEY))persist();window.addEventListener('leith:v4-update',e=>{
+  function init(){load();window.leithV8={get:()=>JSON.parse(JSON.stringify(state)),update:(fn)=>{fn(state);saveAndRender();},today,toast:showToast};window.addEventListener("leith:obsidian-save",e=>{const r=e.detail;if(!r||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!Number.isFinite(r.weight))return;state.bodyComposition[r.date]=r;saveAndRender("atlas");showToast("تم حفظ قياس الجسم");});if(!localStorage.getItem(KEY))persist();window.addEventListener('leith:v4-update',e=>{
       const x=e.detail||{};
       if(x.lifeRatings && typeof x.lifeRatings==='object')state.lifeRatings=x.lifeRatings;
       if(Array.isArray(x.weeklyReviews))state.weeklyReviews=x.weeklyReviews.slice(-100);
-    });setupActions();const d=new Date();$('fullDate').textContent=d.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'});$('todayBadge').textContent=d.toLocaleDateString('ar-EG',{day:'numeric',month:'short'});renderAll();nav(location.hash.slice(1));if(sessionStorage.getItem(UNLOCK_KEY)==='1'){$('accessScreen').hidden=true;$('appShell').hidden=false;}else{$('accessScreen').hidden=false;$('appShell').hidden=true;}$('storageStatus').textContent=lastSavedGood?'● محفوظ محليًا':'⚠ مراجعة الحفظ';updateTimer();}
+    });setupActions();const d=new Date();$('fullDate').textContent=d.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'});$('todayBadge').textContent=d.toLocaleDateString('ar-EG',{day:'numeric',month:'short'});renderAll();nav(location.hash.slice(1));$('accessScreen').hidden=true;$('appShell').hidden=false;sessionStorage.setItem(UNLOCK_KEY,'1');$('storageStatus').textContent=lastSavedGood?'● محفوظ محليًا':'⚠ مراجعة الحفظ';updateTimer();}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

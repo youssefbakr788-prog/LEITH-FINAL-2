@@ -1,47 +1,29 @@
-# LEITH HERITAGE V4 — Egyptian Legacy
+# LEITH V8 — SENTINEL
+Personal Life Operating System · Arabic / English · desktop and mobile.
 
-**Static GitHub Pages project.** Mobile-first RTL Arabic dashboard, with 4K-friendly desktop layout.
+## Installation (GitHub Pages)
+1. Export a **full backup** using the cloud dialog in your old LEITH site. Save it privately.
+2. Unzip this archive. Upload **all root files and directories**, including `assets/` and `vendor/`, to your existing GitHub Pages repository on a new branch first. Do not upload the private body JSON or any user data.
+3. Enable Pages: Settings → Pages → Deploy from a branch → select your branch → / (root). Open the published HTTPS address. For testing in another repository, import your backup if needed.
+4. On your original same-origin site, the existing storage key is unchanged; data can be reused. A different domain/origin or browser requires backup import or verified cloud download.
+5. Update every client to V8 before writing/syncing: older versions can drop the new `sentinel` field. Export backups before syncing. Do not open two incompatible versions on the same origin at once.
 
-## Ready to deploy
-1. Create a **new** GitHub repository (for example `LEITH-HERITAGE-V4`).
-2. Upload **all files and the `assets` folder**, with `index.html` in the repository root.
-3. Open Settings → Pages → Build and deployment → Deploy from a branch → `main` → `/ (root)` → Save.
-4. Site URL: `https://YOUR_USERNAME.github.io/LEITH-HERITAGE-V4/` (after Pages is enabled).
-5. Open with code **lyf**. Note: this is a client-side convenience lock, **not** robust security on public GitHub Pages.
+## Features
+- Original Egyptian-inspired PNG brand logo, metallic falcon core, and photographic glass bottle asset; animated water-fill layer.
+- Desktop sidebar, compact one-screen dashboard, mobile bottom navigation plus existing menu. Five original departments remain.
+- Daily task list, editable habits with streaks, mood radar, sleep radar and seven-day history, hydration increments and adjustable display goal, reading progress, weekly events, expandable 2027 goal branches, original seven-axis life wheel and spider chart.
+- ATLAS: actual Z-Anatomy GLB muscle meshes using bundled Three.js and meshopt decoder. Drag, click muscle names, highlight broad groups, rotate/zoom, uniform-material mode, existing body-composition history, JSON measurement import and approximate fallback. This is an educational anatomy mesh, not a body scan or skin model; device-specific performance varies.
+- NOOR prayer tracking, lanterns, Juz Amma and adhkar; RIZQ budget, transactions and envelopes; IDRIS courses, notes, timer, academy curriculum and Google Hub preserved from V7.
+- Local typed commands; optional speech recognition only when browser supports it. 12 assistant roles describe the intended workflow, not 12 AI models or autonomous agents. No LLM API/server, external automation or paid AI integration is enabled.
+- Plugin controls hide individual landing-page cards without deleting data. Lite mode reduces animation effects.
+- Same state key `leith_heritage_v4_state`, backup schema version 4; V8 additions live under `sentinel`. Existing Supabase and Google Hub files/config are retained. Sign-in and cloud operation need internet and existing valid redirect configuration. Cloud was not connected to live user data during development.
+- Service worker caches the app shell after a successful HTTPS/localhost visit; GLB is cached after a successful first load. Offline cloud, Google OAuth, speech recognition and remote fonts are not guaranteed. Direct file:// opening is not recommended (ES modules and GLB need HTTP origin).
+- No PIN screen by default, as previously requested. This is not a secure vault; public GitHub source is public, local records are in browser storage and cloud access needs its own authentication.
 
-## Main pages
-- **LEITH**: CEO dashboard, tasks, goals, focus minutes, life radar, 90-day Atlas heatmap, weekly review, short Quran verse and hadith.
-- **NOOR**: five prayers, adhkar, tracking all 37 Juz Amma surahs.
-- **RIZQ**: EGP transactions, monthly budget, 3 money envelopes, projects.
-- **IDRIS**: courses, Pomodoro, notes, 200-lesson biomed academy.
-- **ATLAS**: weight/water/sleep/walking, 7 habits, calendar, army-endurance routine, optional PPL+Arnold guide.
+## Licenses
+- `assets/muscles.glb` (7,546,876 bytes; SHA256 b2bd504021bc433e0486261fd45ab72d504464cbb5013cefeb03d8a68d281d5c): Z-Anatomy contributors, derived from BodyParts3D © DBCLS, CC BY-SA 4.0. Downloaded unchanged from https://github.com/dev-christianmendes/anatomia_humana_3d/blob/main/frontend/public/models/z-anatomy-muscles.glb . See `assets/muscles-LICENSE.json` for attribution and original pipeline modifications; original source https://github.com/Z-Anatomy/Models-of-human-anatomy ; license https://creativecommons.org/licenses/by-sa/4.0/ . The model and its derivatives remain under that license.
+- Three.js r170 and meshoptimizer MIT; license files in `vendor/`. Loader imports were adapted to relative local paths.
+- Generated logo, falcon and bottle are original visual assets for this project.
 
-## Safety and data
-- New storage namespaces: `leith_heritage_v4_state` and `leith_biomed_academy_v4`. Existing LEITH / Clean V1 / BIOMED V1 storage remains untouched. Older data can be brought in only via explicit import if compatible.
-- Export a JSON backup often; the import feature **replaces current V4 site data** only after confirmation.
-- Optional Supabase cloud sync uses a NEW `leith_cloud_state_v4` table on the connected LEITH-CORPORATION project. It is independent from V3 and uses user-scoped RLS. The V4 table was created and verified on 5 December 2026. The publishable client key is public; sign-in is still required, and cloud sync is opt-in.
-- A static website hosted publicly is not a secure private vault. For strong privacy use authenticated backend / private hosting.
-- The robots noindex tag discourages indexing, but does not guarantee invisibility.
-- The header fonts use Google Fonts and the optional cloud client uses a CDN; offline usage might fallback to system fonts and cloud sync won't work.
-
-## Files
-- `index.html` — application shell
-- `style.css` — complete 4K / desktop / mobile theme
-- `app.js` — life modules and local app state
-- `heritage.js` — life radar / heatmap / review
-- `cloud.js` — opt-in Supabase client
-- `biomed-academy.html` — 200-lesson curriculum
-- `google.html` — Google Hub
-- `assets/leith-mark.svg` — vector brandmark
-- `assets/leith-mark.png` — high-resolution brand preview
-
-## Visual design
-- Branding fuses Egyptian lotus + pyramid/Benben silhouette + eight-point Islamic ornamentation.
-- Steel / lapis blue / silver / black. No old large L orbit on the home hero.
-- Full support for desktop 1920, 4K, tablet, Android/iPhone widths.
-
-## Obsidian V6
-Retains V4 storage key and existing cloud/Google files. Adds bodyComposition to the existing appState, spider chart and prayer lanterns. Import private body JSON via ATLAS > Body Composition > Import JSON, then Save. Do not publish the private JSON. Older V4 clients can discard the new field when saving, so update both devices before syncing. Export local and cloud backups first. Live cloud and browser tests are not verified. PIN is only a local UI lock.
-
-## V7 — Realism prototype
-New realism.js/css layer preserves the V6 files and storage key. Canvas avatar uses procedural ellipsoids projected from 3D coordinates; it is not a clinical anatomical mesh or photorealistic body scan. Glass water and three savings jars use CSS shading. Import the private JSON through ATLAS > file import; never upload private measurements to a public repository. Existing cloud code is unchanged and not live-tested. Browser navigation was blocked in the test environment; JavaScript syntax checks only. NOOR tree, Sleep Radar, IDRIS and Life Wheel retain their earlier implementations. No new external dependencies. Back up existing data before replacing files.
+## Privacy
+Do not publish personal health measurements, financial data, Google access tokens or service-role/API secrets in the repository. Do not replace your live repository until you have a backup and tested the new branch. The educational anatomy visualization and personal logs are not diagnoses or individualized medical advice.
