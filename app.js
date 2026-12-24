@@ -28,6 +28,7 @@
   const base = () => ({version:VERSION,tasks:[],goals:[],focus:[],surahs:[],faithDays:{},noorNote:'',transactions:[],monthlyBudget:0,envelopes:{savings:0,personal:0,future:0},projects:[],courses:[],idrisNote:'',atlasDays:{},lifeRatings:{faith:0,body:0,mind:0,skills:0,career:0,money:0,balance:0},weeklyReviews:[],bodyComposition:{},sentinel:{}});
   const uid = () => typeof crypto!=='undefined'&&crypto.randomUUID ? crypto.randomUUID() : `id_${Date.now()}_${Math.random().toString(36).slice(2)}`;
   let state = base(), taskFilter='open', currentRoute='leith', atlasSelected=today(), toastTimer, focusTimerInterval=null, focusTimerEnd=null, timerLength=25*60, timerRemaining=timerLength, lastSavedGood=true;
+  let unreadableState=false;
   function normalize(data){
     if(!data||typeof data!=='object'||Array.isArray(data)||![1,4].includes(data.version)) throw Error('ملف البيانات ليس من نسخة LEITH المدعومة');
     const d=base();
@@ -70,12 +71,13 @@
     const raw=localStorage.getItem(KEY);
     if(raw){state=normalize(JSON.parse(raw));return;}
     // Brand new independent V4 state. No silent legacy migration.
-  }catch(err){console.warn('LEITH state load:',err);lastSavedGood=false;showToast('تعذر قراءة بعض البيانات المحفوظة. لم يتم حذفها.');}}
-  function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));lastSavedGood=true;$('storageStatus').textContent='● محفوظ محليًا';$('cloudBadge').innerHTML='<i></i> LOCAL / محفوظ';window.dispatchEvent(new Event('leith:local-changed'));}catch(err){lastSavedGood=false;$('storageStatus').textContent='⚠ الحفظ متوقف';$('cloudBadge').textContent='⚠ الحفظ متوقف';showToast('تعذر الحفظ على الجهاز. صدّر نسخة بيانات وتحقق من مساحة المتصفح.');console.warn(err);}}
+  }catch(err){console.warn('LEITH state load:',err);lastSavedGood=false;unreadableState=true;showToast('تعذر قراءة بعض البيانات المحفوظة. لم يتم حذفها.');}}
+  function persist(){try{if(unreadableState)throw Error('Original data unreadable; refusing overwrite');localStorage.setItem(KEY,JSON.stringify(state));lastSavedGood=true;$('storageStatus').textContent='● محفوظ محليًا';$('cloudBadge').innerHTML='<i></i> LOCAL / محفوظ';window.dispatchEvent(new Event('leith:local-changed'));return true;}catch(err){lastSavedGood=false;$('storageStatus').textContent='⚠ الحفظ متوقف';$('cloudBadge').textContent='⚠ الحفظ متوقف';showToast('تعذر الحفظ على الجهاز. صدّر نسخة بيانات وتحقق من مساحة المتصفح.');console.warn(err);return false;}}
   function saveAndRender(...views){
-    persist();
+    const saved=persist();
     // Defer DOM replacement until the current checkbox/change/blur event completes.
     setTimeout(()=>{if(!views.length)renderAll();else {const unique=new Set([...views,'dashboard']);unique.forEach(v=>render[v]?.());window.dispatchEvent(new Event('leith:v4-render'));}},0);
+    return saved;
   }
   function showToast(message){const t=$('toast');t.textContent=message;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,4500);}
   function confirmAction(title,desc){return new Promise(resolve=>{const dlg=$('confirmDialog');if(!dlg||!dlg.showModal){resolve(window.confirm(desc));return;} $('confirmTitle').textContent=title;$('confirmDesc').textContent=desc;dlg.showModal();dlg.addEventListener('close',()=>resolve(dlg.returnValue==='confirm'),{once:true});});}
@@ -201,7 +203,7 @@
   function timerTick(){if(!focusTimerEnd)return;timerRemaining=Math.max(0,Math.ceil((focusTimerEnd-Date.now())/1000));updateTimer();if(timerRemaining<=0){clearInterval(focusTimerInterval);focusTimerInterval=null;focusTimerEnd=null;state.focus.push({id:uid(),title:'جلسة IDRIS',minutes:timerLength/60,date:today()});saveAndRender('dashboard');showToast('✓ برافو! خلصت جلسة التركيز واتسجلت.');timerRemaining=timerLength;updateTimer();}}
   function toggleTimer(){if(focusTimerEnd){timerRemaining=Math.max(0,Math.ceil((focusTimerEnd-Date.now())/1000));focusTimerEnd=null;clearInterval(focusTimerInterval);focusTimerInterval=null;updateTimer();return;}focusTimerEnd=Date.now()+timerRemaining*1000;focusTimerInterval=setInterval(timerTick,300);updateTimer();}
   function resetTimer(){focusTimerEnd=null;clearInterval(focusTimerInterval);focusTimerInterval=null;timerRemaining=timerLength;updateTimer();}
-  function init(){load();window.leithV8={get:()=>JSON.parse(JSON.stringify(state)),update:(fn)=>{fn(state);saveAndRender();},today,toast:showToast};window.addEventListener("leith:obsidian-save",e=>{const r=e.detail;if(!r||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!Number.isFinite(r.weight))return;state.bodyComposition[r.date]=r;saveAndRender("atlas");showToast("تم حفظ قياس الجسم");});if(!localStorage.getItem(KEY))persist();window.addEventListener('leith:v4-update',e=>{
+  function init(){load();window.leithV8={get:()=>JSON.parse(JSON.stringify(state)),update:(fn)=>{const before=JSON.parse(JSON.stringify(state));fn(state);if(!saveAndRender()){state=before;return false}return true;},today,toast:showToast};window.addEventListener("leith:obsidian-save",e=>{const r=e.detail;if(!r||!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!Number.isFinite(r.weight))return;state.bodyComposition[r.date]=r;saveAndRender("atlas");showToast("تم حفظ قياس الجسم");});if(!localStorage.getItem(KEY))persist();window.addEventListener('leith:v4-update',e=>{
       const x=e.detail||{};
       if(x.lifeRatings && typeof x.lifeRatings==='object')state.lifeRatings=x.lifeRatings;
       if(Array.isArray(x.weeklyReviews))state.weeklyReviews=x.weeklyReviews.slice(-100);

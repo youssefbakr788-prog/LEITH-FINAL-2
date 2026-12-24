@@ -1,29 +1,39 @@
-# LEITH V8 — SENTINEL
-Personal Life Operating System · Arabic / English · desktop and mobile.
+# LEITH V9 — SOVEREIGN
+Ancient Heritage · Future Intelligence | Personal Life OS
 
-## Installation (GitHub Pages)
-1. Export a **full backup** using the cloud dialog in your old LEITH site. Save it privately.
-2. Unzip this archive. Upload **all root files and directories**, including `assets/` and `vendor/`, to your existing GitHub Pages repository on a new branch first. Do not upload the private body JSON or any user data.
-3. Enable Pages: Settings → Pages → Deploy from a branch → select your branch → / (root). Open the published HTTPS address. For testing in another repository, import your backup if needed.
-4. On your original same-origin site, the existing storage key is unchanged; data can be reused. A different domain/origin or browser requires backup import or verified cloud download.
-5. Update every client to V8 before writing/syncing: older versions can drop the new `sentinel` field. Export backups before syncing. Do not open two incompatible versions on the same origin at once.
+## ابدأ هنا — رفع آمن على GitHub
+1. افتح الموقع القديم من نفس المتصفح الذي استخدمتَه. من نافذة **مزامنة البيانات** اختر تصدير النسخة الشاملة (التطبيق والأكاديمية). احفظ JSON في مكان خاص. لو استخدمت صور V9 لاحقًا، صدّرها منفصلة من Command Settings.
+2. فك ضغط هذه الحزمة. ارفع كل الملفات والمجلدات داخلها إلى فرع اختبار جديد في المستودع الحالي (مثل sovereign-v9)، وليس فوق الفرع المنشور مباشرةً. لا ترفع أي JSON خاص أو مفاتيح سرية.
+3. اختبر عبر GitHub Pages أو خادم HTTPS/localhost. لا تفتح index.html بالنقر المزدوج لتجربة 3D والطريقة غير المتصلة؛ file:// لا يدعم جميع عمليات ES modules/GLB.
+4. عند الانتقال إلى نفس رابط الموقع الأصلي (نفس origin ونفس متصفح/ملف تعريف Chrome)، يبقى مفتاح تخزين التطبيق كما هو. رابط/متصفح مختلف يحتاج استيراد نسخة أو تنزيلًا سحابيًا واعيًا. لا تمسح بيانات الموقع.
+5. أوقف تشغيل النسخ القديمة على كل الأجهزة قبل استخدام مزامنة V9. النسخ الأقدم قد تستبدل بيانات أحدث. إذا ظهر تعارض، صدّر النسختين، ثم قرر أيهما تستعيد؛ لا يوجد دمج تلقائي لكل حقل.
+6. استورد ملف LEITH-V9-PRIVATE-PROFILE.json المنفصل من Personal Profile داخل LEITH. بياناته ليست في حزمة GitHub؛ تواريخ الخطوبة والجيش والزواج أهداف قابلة للتعديل وليست أحداثًا مؤكدة.
 
-## Features
-- Original Egyptian-inspired PNG brand logo, metallic falcon core, and photographic glass bottle asset; animated water-fill layer.
-- Desktop sidebar, compact one-screen dashboard, mobile bottom navigation plus existing menu. Five original departments remain.
-- Daily task list, editable habits with streaks, mood radar, sleep radar and seven-day history, hydration increments and adjustable display goal, reading progress, weekly events, expandable 2027 goal branches, original seven-axis life wheel and spider chart.
-- ATLAS: actual Z-Anatomy GLB muscle meshes using bundled Three.js and meshopt decoder. Drag, click muscle names, highlight broad groups, rotate/zoom, uniform-material mode, existing body-composition history, JSON measurement import and approximate fallback. This is an educational anatomy mesh, not a body scan or skin model; device-specific performance varies.
-- NOOR prayer tracking, lanterns, Juz Amma and adhkar; RIZQ budget, transactions and envelopes; IDRIS courses, notes, timer, academy curriculum and Google Hub preserved from V7.
-- Local typed commands; optional speech recognition only when browser supports it. 12 assistant roles describe the intended workflow, not 12 AI models or autonomous agents. No LLM API/server, external automation or paid AI integration is enabled.
-- Plugin controls hide individual landing-page cards without deleting data. Lite mode reduces animation effects.
-- Same state key `leith_heritage_v4_state`, backup schema version 4; V8 additions live under `sentinel`. Existing Supabase and Google Hub files/config are retained. Sign-in and cloud operation need internet and existing valid redirect configuration. Cloud was not connected to live user data during development.
-- Service worker caches the app shell after a successful HTTPS/localhost visit; GLB is cached after a successful first load. Offline cloud, Google OAuth, speech recognition and remote fonts are not guaranteed. Direct file:// opening is not recommended (ES modules and GLB need HTTP origin).
-- No PIN screen by default, as previously requested. This is not a secure vault; public GitHub source is public, local records are in browser storage and cloud access needs its own authentication.
+## مزامنة آمنة — المشروع الحالي
+- لم نبدّل المشروع أو مفتاح التخزين أو إصدار الحزمة الداخلية: leith_heritage_v4_state، leith_biomed_academy_v4، leith-v4-state/version 4. إضافات V9 في sentinel.sovereign.
+- المشروع الحالي LEITH-CORPORATION (lnwkjmqjmixzrtfeigqk) ظهر ACTIVE_HEALTHY في قائمة Supabase. استعلاما فحص الجداول والسياسات انتهيا بمهلة اتصال؛ لم نغيّر قاعدة البيانات، ولم نتحقق من RLS الحية أو كتابة/قراءة حقيقية عبر جهازين.
+- قبل تفعيل المزامنة: تأكد من أن جدول leith_cloud_state_v4 يحتوي على user_id, data, revision, updated_at، وأن RLS مفعّل بسياسات ownership للمستخدم المصادق عليه (SELECT/INSERT/UPDATE)، وأن anon لا يمكنه الوصول إلى صفوف المستخدمين. تأكد من إعداد Redirect URLs الخاص بالموقع المنشور.
+- سجّل الدخول على جهازك الأساسي، صدّر نسخة شاملة، افحص وجود نسخة سحابية. إن كانت النسخة المحلية هي المرجع الصحيح، ارفعها بعد مراجعة التأكيد. لا ترفع نسخة فارغة فوق نسخة سحابية مهمة. على الجهاز الثاني صدّر محليًا ثم نزّل نسخة السحابة. بعد اعتماد النسخة يدويًا فعّل auto sync على كل جهاز.
+- التحديث التلقائي يتطلب رقم إصدار سحابي معتمدًا سابقًا على نفس الجهاز ويستخدم شرط revision عند التحديث. إذا تغيّر الرقم، يتوقف التلقائي بدل الكتابة فوق نسخة جهاز آخر. هذا ليس دمجًا مباشرًا ولا ضمانًا مطلقًا ضد تضارب استخدام نسخ قديمة.
+- النسخ الاحتياطية: تصدير واستيراد التطبيق والأكاديمية بالتنسيق القديم، وحفظ النسخة المحلية قبل الاستبدال، ونسخ استرجاع يومية محلية (آخر 14 يومًا مسجلًا، يتم تحديث لقطة اليوم بعد الحفظ). صدّر بانتظام خارج المتصفح.
+- الصور في IndexedDB محليًا فقط. Command Settings → نسخ الصور الخاصة / استعادة الصور. لا تدخل النسخة السحابية أو تصدير التطبيق؛ لا ترفعها على GitHub. حد 8MB للصورة و50MB لمجموع تصدير الصور. لا يوجد تشفير محلي أو PIN أو تخزين سحابي للصور.
+- Google Hub بقي بالملف والإعدادات الأصلية. OAuth والاتصال السحابي والـ CDN تحتاج الإنترنت؛ لم نختبرها بحساب Google الحقيقي.
+- الموقع العام لا يعد خزنة خاصة: لا تُدخل بيانات على أجهزة مشتركة، ولا تنشر ملف تعريفك أو النسخ الاحتياطية. لا تستخدم service_role/secret keys في HTML.
+
+## الجديد
+- هوية سينمائية مصرية/إسلامية مستقبلية وألوان أزرق، أسود، سيلفر وبرجاندي. Command / Focus / Army / Lite.
+- Personal Profile، 7 رتب تطوير شخصية لأربع إدارات (NOOR بدون نقاط)، Life Timeline، Sentinel Briefing محلي، Time Capital 1440 دقيقة، Brain Dump، مراجعات، Vision Board، ذكريات، تحديات، ترتيب مجموعات الكروت، لون التفاعل، Heritage، ونسخ يومية.
+- ATLAS: GLB حقيقي (462 جزءًا تشريحيًا)، دوران باللمس، عرض أمام/خلف/جانب، اختيار جزء ومجموعة، أسماء تشريحية إنجليزية وعربية للمجموعات العامة، أمثلة عامة للتمارين، ربط بسجل التمرين، أوزان وتكرارات، مقارنة قياسات محفوظة، الطاقة، الصور المحلية.
+- IDRIS: 10 عقد مهارات أولية قابلة للتقدم، ملاحظات واختبارات تحقق ذاتي، مسار مهني، Innovation Lab، نموذج WebGL هندسي مبسط لجهاز مراقبة مع تفكيك ودوران وضغط المكونات. ليس ملف مصنّع أو دليل صيانة. BIOMED ACADEMY الأصلية بقيت كما هي.
+- RIZQ: أهداف ادخار قابلة للتعديل، تقدير حسابي للمدة، سجل أفكار ومشروعات. NOOR: مسبحة وسجل مراجعة القرآن بالإضافة للوظائف الأصلية.
+- وظائف V8 موجودة: Life Wheel، Mood Radar، Sleep Radar، Hydration، Calendar، Reading Tracker، العادات، الأهداف، تحكم الكروت، والمساعد المحلي.
+- تثبيت PWA وتخزين app shell وGLB بعد أول تحميل ناجح على HTTPS أو localhost. لا ضمان للعمل الكامل Offline في أول زيارة أو بعد حذف ذاكرة المتصفح.
+- لا يوجد تجسيد جلدي حقيقي/مسح شخصي، ولا روبوتات AI مستقلة أو تحكم فعلي ببرامج الكمبيوتر. الصقر والزجاجة والخزائن والفوانيس رسومات ذات طبقات وإضاءة/تحريك وليست كلها GLB. نموذج IDRIS تعليمي مبسط. لا توجد موسيقى مضافة. استهداف سلاسة الحركة مع Lite؛ لم نقس 60 FPS على هاتفك أو جهازك الحقيقي.
+- بياناتك الحقيقية لا تُختلق. لا يوجد تشخيص أو نصائح طبية فردية. لا يوجد جدول أجهزة طبية مكتمل بمائتي درس جديد كامل؛ المنهج القديم والمهارات الأولية محفوظان.
+
+## الملفات
+index.html + style.css + app.js + cloud.js + heritage.js + visual.* + obsidian.* + realism.* + sentinel.* + sovereign.* + body3d.js + device3d.js + recovery.js + sw.js + manifest.webmanifest + biomed-academy.html + google.html + assets/ + vendor/. راجع TEST-REPORT.md للنتائج الفعلية.
 
 ## Licenses
-- `assets/muscles.glb` (7,546,876 bytes; SHA256 b2bd504021bc433e0486261fd45ab72d504464cbb5013cefeb03d8a68d281d5c): Z-Anatomy contributors, derived from BodyParts3D © DBCLS, CC BY-SA 4.0. Downloaded unchanged from https://github.com/dev-christianmendes/anatomia_humana_3d/blob/main/frontend/public/models/z-anatomy-muscles.glb . See `assets/muscles-LICENSE.json` for attribution and original pipeline modifications; original source https://github.com/Z-Anatomy/Models-of-human-anatomy ; license https://creativecommons.org/licenses/by-sa/4.0/ . The model and its derivatives remain under that license.
-- Three.js r170 and meshoptimizer MIT; license files in `vendor/`. Loader imports were adapted to relative local paths.
-- Generated logo, falcon and bottle are original visual assets for this project.
-
-## Privacy
-Do not publish personal health measurements, financial data, Google access tokens or service-role/API secrets in the repository. Do not replace your live repository until you have a backup and tested the new branch. The educational anatomy visualization and personal logs are not diagnoses or individualized medical advice.
+- assets/muscles.glb — Z-Anatomy contributors, derived from BodyParts3D © DBCLS, CC BY-SA 4.0. Unchanged V8 bundled asset. SHA256: b2bd504021bc433e0486261fd45ab72d504464cbb5013cefeb03d8a68d281d5c. Source https://github.com/dev-christianmendes/anatomia_humana_3d/blob/main/frontend/public/models/z-anatomy-muscles.glb ; see assets/muscles-LICENSE.json. Original source https://github.com/Z-Anatomy/Models-of-human-anatomy ; license https://creativecommons.org/licenses/by-sa/4.0/ .
+- Three.js and meshoptimizer MIT; licenses in vendor/. Generated logo, falcon, bottle and architectural background are original visual assets for LEITH. Educational device geometry is authored for this project.
