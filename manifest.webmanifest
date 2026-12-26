@@ -1,1 +1,18 @@
-{"name":"LEITH V9 — SOVEREIGN","short_name":"LEITH","start_url":"./#leith","scope":"./","display":"standalone","background_color":"#05070c","theme_color":"#070b13","lang":"ar","icons":[{"src":"assets/leith-logo.png","sizes":"1254x1254","type":"image/png","purpose":"any"}]}
+{
+  "name": "LEITH V10 — LEGACY",
+  "short_name": "LEITH",
+  "start_url": "./#leith",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#05070c",
+  "theme_color": "#070b13",
+  "lang": "ar",
+  "icons": [
+    {
+      "src": "assets/leith-logo.png",
+      "sizes": "1254x1254",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
