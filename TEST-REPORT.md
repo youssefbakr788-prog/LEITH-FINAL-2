@@ -1,40 +1,10 @@
-# LEITH V9 browser tests
-
-- PASS: V9 startup
-- PASS: private profile and timeline import
-- PASS: reimport does not duplicate timeline
-- PASS: Time Capital entry
-- PASS: time limit prevents overflow
-- PASS: local tracking forms and challenge
-- PASS: Heritage library
-- PASS: focus mode
-- PASS: focus timer logs minutes
-- PASS: real 3D body 462 parts
-- PASS: muscle region details
-- PASS: muscle to workout log
-- PASS: ATLAS workout and energy saved
-- PASS: body compare
-- PASS: private image stored
-- PASS: NOOR dhikr and journal
-- PASS: RIZQ projection
-- PASS: skill unlock
-- PASS: IDRIS project and career
-- PASS: IDRIS 3D prototype
-- PASS: after reload persisted
-- PASS: lite mode
-- PASS: photo backup file
-- PASS: daily recovery snapshot
-- PASS: recovery export file
-- PASS: quota failure rolls back state
-- PASS: mobile no overflow leith
-- PASS: mobile no overflow atlas
-- PASS: mobile no overflow noor
-- PASS: mobile no overflow rizq
-- PASS: mobile no overflow idris
-- PASS: no JS page errors
-
-Cloud: project discovery ACTIVE_HEALTHY; SQL connection timed out, actual RLS and live cross-device writes were not tested.
-
-- PASS: simulated cloud client — blocks automatic upload before a confirmed revision, permits explicit upload and subsequent automatic save, stops on remote revision conflict. This is a mock, not a live Supabase test.
-- PASS: all first-party JS syntax checks and local HTML asset references.
-- PASS: SHA256 of licensed GLB matches recorded source.
+# Final QA — 2026-12-27
+- node --check: all shipped application JS scripts passed.
+- Chromium / Playwright: 1440 × 1000 desktop, 390 × 844 mobile; 5 routes and distinct route-level colors; no horizontal overflow on those viewports.
+- Exact one hydration bottle/card, one sleep card; no human body model loaded.
+- Seeded earlier date with old water, sleep, walking, weight and notes. Verified date changes do not mutate today's values; edited 1.25 L to 1.50 L; sleep 23:30–07:00 saved as 7.5 hours; recorded walking, nutrition, weight. Previous notes preserved.
+- Daily Mission XP calculation and persistence; prayer lantern updated original prayer state; financial goal shortcut and entry; reload retained test records.
+- Full JSON backup contained the nutrition record. No real personal records were written to any live service.
+- No uncaught page errors or same-origin HTTP errors in functional test.
+- Network calls to external services blocked in tests. Google OAuth, Supabase RLS and signed-in device-to-device sync are not verified. No changes to live GitHub or Supabase.
+- Existing browser flags, devices, real network speed, and every legacy feature combination not exhaustively tested.

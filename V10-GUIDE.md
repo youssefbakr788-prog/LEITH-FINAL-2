@@ -1,14 +1,22 @@
-# LEITH V10 — LEGACY
+# LEITH V10 FINAL — LEGACY
+## رفع آمن من النسخة السابقة
+1. من موقعك الحالي، صدّر **نسخة بيانات شاملة** من زر تصدير نسخة بيانات، وخزّن JSON عندك فقط. إذا كنت تحفظ صورًا خاصة، صدّرها منفصلة من الإعدادات. أغلق الموقع على الأجهزة الأخرى أثناء التحديث.
+2. فك ضغط ZIP في فولدر جديد. ارفع **محتويات الحزمة** إلى جذر المستودع LEITH-FINAL-2 مع المجلدين assets وvendor كما هما. يفضّل فرع اختبار قبل النشر. لا ترفع ZIP نفسه ولا أي نسخة بيانات شخصية أو مفتاح سري.
+3. لا تحتاج إلى حذف أي ملف حالي. الملفات المتطابقة في المسار تُستبدل عند commit. الجسم ثلاثي الأبعاد القديم غير مستدعى، حتى لو بقيت ملفاته في المستودع.
+4. بعد نجاح GitHub Pages، افتح الرابط المعتاد. يجب أن ترى LEGACY · V10 FINAL. حدّث الصفحة Ctrl+F5 إن ظهر الإصدار القديم. لا تمسح بيانات الموقع أو localStorage.
+5. اختبر أن بياناتك الأصلية تظهر وأن تسجيل اليوم يُحفظ بعد التحديث. إذا كان الرابط أو المتصفح مختلفًا، لا تنتقل بيانات localStorage تلقائيًا. استورد النسخة الخاصة فقط بعد التحقق.
+6. لا ترفع نسخة فارغة فوق نسخة سحابية فيها بيانات. افتح المزامنة، تحقق من الحساب والنسخة السحابية أولًا، ثم اختبر جهازًا ثانيًا. عند تعارض النسخ احتفظ بنسخة من الاثنين.
 
-## Upgrade from V9 / V9.1
-1. Export a backup from the currently deployed site first. Keep backup JSON private; never upload it to the public repository.
-2. Extract this archive. Upload the **contents** into the root of the existing GitHub Pages repository. Preserve the assets/ and vendor/ directories. Do not delete old files or change the Pages URL.
-3. Commit and wait for Pages deployment. Refresh the site; the header should show LEGACY · V10.
-4. Verify the local data and try a new daily mission. Use existing Cloud Sync to check the connection, then test from the other device. Do not overwrite a newer cloud backup with stale data.
-5. If the existing site used a different domain or browser, localStorage does not transfer automatically. Restore a private backup only after checking existing data.
+## ما تغير
+- LEITH: Daily Mission و8 شارات معدنية (حصرية له)، الخطة، Sentinel، Life Wheel، التقويم، الأهداف، Mood Radar، المساعد المحلي. الأدوات القديمة محفوظة في المزيد.
+- NOOR: زمردي وذهبي، فوانيس الصلاة وشجرة الزيتون الواقعية بصريًا، وحفظ السور والأذكار؛ لا نقاط XP للعبادات.
+- RIZQ: برونزي وذهبي، خزائن الادخار القديمة، صور أهداف قابلة للضغط تفتح نموذج الهدف الحقيقي.
+- IDRIS: كحلي وسماوي، صورة جهاز تعليمية تصورية، BIOMED Academy وشجرة المهارات والقراءة والمشروعات.
+- ATLAS: برجاندي، زجاجة واحدة مع حركة امتلاء، Sleep Radar واحد مع تفاصيل اختيارية للنوم، تاريخ مشترك للسجل، مشي ووجبات ووزن وتمارين وقياسات تاريخية. لا مجسم جسم 3D.
+- نقاط Daily Mission تُحسب من الأيام والسجلات بالفعل، بحد 100 XP يوميًا. تعديل يوم سابق يعيد حساب النقاط. لا عقوبة على يوم غير مسجل أو يوم للراحة.
 
-## Features
-Daily Mission XP (100 maximum per date), eight rank badges, retrospective calendar, streaks and personal records, daily reflections, walking log and goal, bedtime/wake time and self-rated sleep quality, historical measurement/workout records, old site departments and Academy. Personal activities are not a measure of worth. Worship is not awarded points. A correction to a previous checkmark recalculates that day's XP.
+## بيانات ومزامنة
+نفس مفتاح التخزين وإصدار البيانات 4، والتغذية وXP داخل sentinel.legacy. ملف cloud.js لم يتغير عن V10 السابق. لا تعتبر المزامنة مختبرة على حساب حقيقي: لا بد من اختبار تسجيل الدخول وقراءة/كتابة على جهازين. استعمل نفس رابط Pages ونفس المتصفح للحفاظ على البيانات المحلية. التصدير الشامل يوفر بيانات التطبيق والأكاديمية؛ الصور الخاصة تُصدَّر منفصلة. Supabase يحتاج RLS مفعّل وصلاحيات المستخدم فقط. لا تضع service-role key داخل GitHub. وضع المزامنة الحالي يعتمد على نسخ بيانات وإصدارات وليس دمجًا آليًا لكل حقل. Google Hub والأكاديمية موجودان دون تغيير.
 
-The existing same-origin state key and version are preserved; new records are nested in sentinel.legacy and included in the existing app/cloud backup payload. Cloud sync is unchanged; end-to-end authenticated two-device sync was not tested.
-The human 3D body mesh is no longer loaded. The existing ATLAS water bottle is an image with animated water overlay (not a rotatable 3D model). Exercise selections are examples; no complete new photo library is included. Step data is entered manually. The visual design is a functional interpretation of the concept artwork, not a pixel-exact replica.
+## حدود التنفيذ
+زجاجة المياه صورة بإضاءة وطبقة ماء متحركة (ليست نموذج GLB قابلًا للدوران). صور الأهداف والجهاز تصورية بالذكاء الاصطناعي، والمشي يُسجّل يدويًا. لا تكامل مباشر مع تطبيق المشي أو InBody. الصور والشعارات ضمن assets. Three.js وMeshoptimizer ضمن vendor وتراخيصهما. اختبار المتصفح عبر localhost؛ افتح من GitHub Pages وليس بالنقر المزدوج على index.html لتشغيل كل الميزات.
