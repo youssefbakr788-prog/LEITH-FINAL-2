@@ -1,10 +1,5 @@
-# Final QA — 2026-12-27
-- node --check: all shipped application JS scripts passed.
-- Chromium / Playwright: 1440 × 1000 desktop, 390 × 844 mobile; 5 routes and distinct route-level colors; no horizontal overflow on those viewports.
-- Exact one hydration bottle/card, one sleep card; no human body model loaded.
-- Seeded earlier date with old water, sleep, walking, weight and notes. Verified date changes do not mutate today's values; edited 1.25 L to 1.50 L; sleep 23:30–07:00 saved as 7.5 hours; recorded walking, nutrition, weight. Previous notes preserved.
-- Daily Mission XP calculation and persistence; prayer lantern updated original prayer state; financial goal shortcut and entry; reload retained test records.
-- Full JSON backup contained the nutrition record. No real personal records were written to any live service.
-- No uncaught page errors or same-origin HTTP errors in functional test.
-- Network calls to external services blocked in tests. Google OAuth, Supabase RLS and signed-in device-to-device sync are not verified. No changes to live GitHub or Supabase.
-- Existing browser flags, devices, real network speed, and every legacy feature combination not exhaustively tested.
+# LEITH V10 FOCUS — QA
+- node --check for project JS.
+- Chromium: 5 routes, desktop/mobile horizontal overflow checks, hidden panels, 10 mission checkboxes, historical penalty and current XP, persisted weight goal, linked workout, historic water logging, retained legacy notes, JSON export after reload.
+- Mocked Supabase SDK: initial upload, auto pull newer revision, local automatic upload, concurrent conflict refuses overwrite. The mock does not test actual auth, RLS or availability. No live user data modified. No live GitHub upload.
+- Non-exhaustive: existing features retained; no guarantee against browser storage loss, keep external backups.

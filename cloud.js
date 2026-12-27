@@ -25,6 +25,25 @@
   const revKey=()=> 'leith_v9_confirmed_revision_'+(user?.id||'');
   const confirmedRev=()=>{const r=localStorage.getItem(revKey());return r===null?null:Number(r)};
   const rememberRev=()=>{if(user&&cloudRev!==null)localStorage.setItem(revKey(),String(cloudRev))};
+  const ackKey=()=> 'leith_focus_ack_'+(user?.id||'');
+  const canonical=x=>Array.isArray(x)?x.map(canonical):validObject(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+  async function fingerprint(v){const bytes=new TextEncoder().encode(JSON.stringify(canonical({appState:v.appState,academyState:v.academyState||null})));const h=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(h),x=>x.toString(16).padStart(2,'0')).join('')}
+  const ack=()=>parsed(ackKey());
+  function rememberAck(hash){rememberRev();localStorage.setItem(ackKey(),JSON.stringify({revision:cloudRev,hash}));}
+  function validRemote(v){return validObject(v)&&v.schema==='leith-v4-state'&&v.version===4&&validObject(v.appState)&&v.appState.version===4&&Array.isArray(v.appState.tasks)}
+  function installRemote(v){if(!validRemote(v))throw Error('تنسيق النسخة السحابية غير معروف.');const a=localStorage.getItem(APP_KEY),b=localStorage.getItem(ACADEMY_KEY);localStorage.setItem('leith_v4_before_cloud_pull_'+Date.now(),JSON.stringify({app:a,academy:b,savedAt:new Date().toISOString()}));try{localStorage.setItem(APP_KEY,JSON.stringify(v.appState));if(validObject(v.academyState))localStorage.setItem(ACADEMY_KEY,JSON.stringify(v.academyState));else localStorage.removeItem(ACADEMY_KEY);}catch(e){if(a!==null)localStorage.setItem(APP_KEY,a);else localStorage.removeItem(APP_KEY);if(b!==null)localStorage.setItem(ACADEMY_KEY,b);else localStorage.removeItem(ACADEMY_KEY);throw e;}window.dispatchEvent(new StorageEvent('storage',{key:APP_KEY,newValue:localStorage.getItem(APP_KEY)}));}
+  // Reconcile only when both the acknowledged revision and local fingerprint are known.
+  async function reconcile(){if(!user||!isAuto()||!navigator.onLine)return;await withBusy(async()=>{const remote=await getRemote();if(!remote||!validRemote(remote.data)){stopAuto('النسخة السحابية غير متاحة. راجع المزامنة يدويًا.');return;}const local=bundle(),localHash=await fingerprint(local),remoteHash=await fingerprint(remote.data),a=ack();
+    if(localHash===remoteHash){rememberAck(localHash);badge('CLOUD / متزامن',true);return;}
+    if(!a||a.revision!==confirmedRev()){stopAuto('صدّر نسخة احتياطية واعتمد النسخة مرة واحدة لتفعيل المزامنة الجديدة.');return;}
+    if(Number(remote.revision)===a.revision){if(localHash!==a.hash){await writeRemote(remote,local,localHash);}return;}
+    if(localHash!==a.hash){stopAuto('فيه تغييرات مختلفة على الجهازين. لم يتم حذف أي شيء. صدّر النسختين وراجعهم.');badge('CLOUD / تعارض');return;}
+    // Do not replace draft inputs or a focus session while the user is working.
+    if(document.visibilityState==='visible'&&(document.activeElement?.matches('input,textarea,select')||document.querySelector('#timerToggle')?.textContent.includes('إيقاف مؤقت'))){badge('CLOUD / تحديث متاح');return;}
+    if(await fingerprint(bundle())!==localHash){pending=true;return;}
+    installRemote(remote.data);rememberAck(await fingerprint(bundle()));badge('CLOUD / تم التنزيل',true);status('✓ تم استقبال أحدث بيانات الجهاز الآخر.');
+  })}
+  async function writeRemote(remote,value,hash){const {data,error}=await sb.from('leith_cloud_state_v4').update({data:value,revision:Number(remote.revision)+1,updated_at:new Date().toISOString()}).eq('user_id',user.id).eq('revision',Number(remote.revision)).select('revision,updated_at').maybeSingle();if(error)throw error;if(!data){stopAuto('تعارض نسخ؛ لم يتم استبدال البيانات.');return;}cloudRev=Number(data.revision);cloudUpdated=data.updated_at;rememberAck(hash);updateRemoteInfo();badge('CLOUD / متزامن',true);status('✓ تم حفظ التعديلات في السحابة · '+stamp());}
   function stopAuto(msg){if(user)localStorage.removeItem(autoKey());showAuth();status(msg,true)};
   function isAuto(){return !!user&&localStorage.getItem(autoKey())==='on';}
   function badge(message, active=false){const el=$('cloudBadge');if(el)el.textContent=(active?'☁ ':'◉ ')+message;}
@@ -58,6 +77,7 @@
   async function withBusy(fn){if(busy)return;busy=true;try{await fn()}catch(err){const msg=err?.message||String(err);status(msg.slice(0,220),true);badge('CLOUD / خطأ');}finally{busy=false;if(pending){pending=false;schedule()}}}
   async function upload(automatic=false){
     if(!user){status('سجّل دخولك الأول.');return;}
+    if(automatic)return reconcile();
     await withBusy(async()=>{
       // If another device has written new state, refuse to overwrite even in automatic mode.
       const knownRevision=cloudRev;const remote=await getRemote();
@@ -66,7 +86,7 @@
         localStorage.removeItem(autoKey());showAuth();throw Error('تم تعديل البيانات من جهاز آخر. المزامنة التلقائية توقفت لتجنب فقدان التغييرات. نزّل بيانات السحابة أو راجع النسختين.');
       }
       if(!automatic&&remote&&!window.confirm('الرفع هيستبدل نسخة LEITH السحابية الحالية ببيانات الجهاز، بما فيها تقدم BIOMED ACADEMY. هل تريد الاستمرار؟'))return;
-      const value=bundle();
+      const value=bundle(),valueHash=await fingerprint(value);
       if(remote){
         const {data,error}=await sb.from('leith_cloud_state_v4').update({data:value,revision:Number(remote.revision)+1,updated_at:new Date().toISOString()}).eq('user_id',user.id).eq('revision',Number(remote.revision)).select('revision,updated_at').maybeSingle();
         if(error)throw error;if(!data){localStorage.removeItem(autoKey());showAuth();throw Error('تعارض نسخ: تم تحديث السحابة على جهاز آخر. لم يتم استبدال بياناته.');}
@@ -75,7 +95,7 @@
         const {data,error}=await sb.from('leith_cloud_state_v4').insert({user_id:user.id,data:value,revision:1}).select('revision,updated_at').single();
         if(error)throw error;cloudRev=Number(data.revision);cloudUpdated=data.updated_at;cloudExists=true;
       }
-      rememberRev();loaded=true;updateRemoteInfo();badge('CLOUD / متزامن',true);status(`✓ تم رفع بيانات LEITH والأكاديمية بنجاح · ${stamp()}`);
+      rememberAck(valueHash);loaded=true;updateRemoteInfo();badge('CLOUD / متزامن',true);status(`✓ تم رفع بيانات LEITH والأكاديمية بنجاح · ${stamp()}`);
     });
   }
   async function download(){
@@ -88,8 +108,8 @@
       const backup={app:localStorage.getItem(APP_KEY),academy:localStorage.getItem(ACADEMY_KEY),savedAt:new Date().toISOString()};
       const key='leith_v4_before_cloud_pull_'+Date.now();localStorage.setItem(key,JSON.stringify(backup));
       localStorage.setItem(APP_KEY,JSON.stringify(val.appState));
-      if(validObject(val.academyState))localStorage.setItem(ACADEMY_KEY,JSON.stringify(val.academyState));
-      rememberRev();badge('CLOUD / تم التنزيل',true);status('✓ تم حفظ نسخة احتياطية محلية ثم تنزيل البيانات. جاري تحديث الصفحة.');
+      if(validObject(val.academyState))localStorage.setItem(ACADEMY_KEY,JSON.stringify(val.academyState));else localStorage.removeItem(ACADEMY_KEY);
+      rememberAck(await fingerprint(bundle()));badge('CLOUD / تم التنزيل',true);status('✓ تم حفظ نسخة احتياطية محلية ثم تنزيل البيانات. جاري تحديث الصفحة.');
       setTimeout(()=>location.reload(),850);
     });
   }
@@ -103,7 +123,7 @@
       user=session?.user||null;
       if(event==='SIGNED_OUT'){loaded=false;cloudRev=null;cloudExists=false;}
       showAuth();
-      if(user){setTimeout(async()=>{try{await getRemote();showAuth();if(isAuto()){if(confirmedRev()!==cloudRev)stopAuto('تم تعطيل المزامنة القديمة حتى تعتمد نسخة السحابة يدويًا.');else{status('المزامنة التلقائية مفعلة.');schedule();}}}catch(e){status('تعذر فحص السحابة: '+e.message,true)}},100)}
+      if(user){setTimeout(async()=>{try{await getRemote();showAuth();if(isAuto()){status('المزامنة التلقائية مفعلة.');schedule();}}catch(e){status('تعذر فحص السحابة: '+e.message,true)}},100)}
     });
     try{const {data,error}=await sb.auth.getSession();if(error)throw error;user=data?.session?.user||null;showAuth();if(user){await getRemote();showAuth();}}catch(e){status('خطأ تسجيل الدخول: '+e.message,true)}
   }
@@ -152,6 +172,9 @@
     window.addEventListener('leith:local-changed',schedule);
     window.addEventListener('storage',e=>{if(e.key===ACADEMY_KEY)schedule();});
     window.addEventListener('online',()=>{if(isAuto())schedule()});
+    window.addEventListener('focus',()=>{if(isAuto())schedule()});
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&isAuto())schedule()});
+    setInterval(()=>{if(isAuto()&&navigator.onLine&&document.visibilityState==='visible'&&!busy)reconcile()},20000);
     showAuth();connect();
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
