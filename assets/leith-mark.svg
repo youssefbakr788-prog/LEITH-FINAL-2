@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">LEITH — Egyptian Heritage</title><desc id="desc">رمز من هندسة إسلامية ثمانية وزهرة لوتس فرعونية وهرم مصري بالفضي والأزرق</desc>
+<defs>
+ <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".21" stop-color="#B4C4D9"/><stop offset=".49" stop-color="#E7EFF8"/><stop offset=".75" stop-color="#8EA3BF"/><stop offset="1" stop-color="#F7FCFF"/></linearGradient>
+ <linearGradient id="lapis" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#1742AA"/><stop offset=".51" stop-color="#267DFF"/><stop offset="1" stop-color="#8AD5FF"/></linearGradient>
+ <linearGradient id="lotus" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DFF3FF"/><stop offset=".52" stop-color="#78BBFF"/><stop offset="1" stop-color="#2253B1"/></linearGradient>
+ <filter id="light" x="-.3" y="-.3" width="1.6" height="1.6"><feGaussianBlur stdDeviation="8"/></filter>
+</defs>
+<!-- Fine interlaced star: geometry inspired by Islamic ornamental construction -->
+<path d="M256 37 307 105 391 101 404 183 476 256 404 329 391 411 307 407 256 475 205 407 121 411 108 329 36 256 108 183 121 101 205 105Z" fill="none" stroke="url(#metal)" stroke-width="9" stroke-linejoin="round"/>
+<path d="M256 37 391 101 476 256 391 411 256 475 121 411 36 256 121 101Z" fill="none" stroke="url(#lapis)" stroke-width="4.5" stroke-linejoin="round" opacity=".88"/>
+<path d="M256 82 379 133 430 256 379 379 256 430 133 379 82 256 133 133Z" fill="#071326" fill-opacity=".54" stroke="url(#metal)" stroke-width="4.5" opacity=".95"/>
+<!-- Upper lotus flower -->
+<path d="M256 132 C231 164 232 199 256 217 C280 199 281 164 256 132Z" fill="url(#lotus)" stroke="#E3F4FF" stroke-width="4"/>
+<path d="M227 156 C199 165 185 190 219 216 C231 224 243 226 253 225 C241 215 237 178 227 156Z" fill="url(#lapis)" stroke="url(#metal)" stroke-width="3.5"/>
+<path d="M285 156 C313 165 327 190 293 216 C281 224 269 226 259 225 C271 215 275 178 285 156Z" fill="url(#lapis)" stroke="url(#metal)" stroke-width="3.5"/>
+<path d="M192 196 C184 226 219 240 254 230 C230 224 207 209 192 196Z" fill="url(#metal)"/>
+<path d="M320 196 C328 226 293 240 258 230 C282 224 305 209 320 196Z" fill="url(#metal)"/>
+<!-- Egyptian pyramid occupies lower half, with deliberate reflective metal edge -->
+<path d="M256 241 370 366H142Z" fill="url(#lapis)" stroke="url(#metal)" stroke-width="7" stroke-linejoin="round"/>
+<path d="M256 241V366H142Z" fill="#0D2856" opacity=".66"/>
+<path d="M256 241V366H370Z" fill="#48ACFF" opacity=".19"/>
+<path d="M256 241V366" stroke="#DDEAFB" stroke-width="3" opacity=".75"/>
+<path d="M171 366H341" stroke="#DAECFF" stroke-width="4" stroke-linecap="round"/>
+<path d="M216 318H296" stroke="#DCEEFF" stroke-width="2" opacity=".8"/>
+<circle cx="256" cy="113" r="5" fill="#DDEEFF"/>
+<path d="m256 62 0 17m-9-8h18" stroke="#DDEEFF" stroke-width="3" stroke-linecap="round"/>
+</svg>
