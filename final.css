@@ -1,0 +1,90 @@
+/* LEITH FINAL — route-level color system. Existing data bindings stay unchanged. */
+#leith,body[data-department=leith]{--d-accent:#83c8ff;--d-strong:#408fe3;--d-bg:#0b1522;--d-card:#122237;--d-deep:#080e18;--d-outline:#365878;--d-glow:#164c843d;--d-soft:#b7cce3}
+#noor,body[data-department=noor]{--d-accent:#e8ca83;--d-strong:#a8a65e;--d-bg:#0a1b13;--d-card:#142c20;--d-deep:#07130d;--d-outline:#536b42;--d-glow:#406b364d;--d-soft:#d4dec1}
+#rizq,body[data-department=rizq]{--d-accent:#f0c47c;--d-strong:#b98646;--d-bg:#1a130e;--d-card:#302117;--d-deep:#100c0a;--d-outline:#76583b;--d-glow:#94603344;--d-soft:#e4cdb5}
+#idris,body[data-department=idris]{--d-accent:#83e3ef;--d-strong:#42aeba;--d-bg:#091a29;--d-card:#142d3b;--d-deep:#07131f;--d-outline:#3c697e;--d-glow:#16768c49;--d-soft:#c8e3e9}
+#atlas,body[data-department=atlas]{--d-accent:#f0a9c0;--d-strong:#bd6587;--d-bg:#1c111b;--d-card:#321c2a;--d-deep:#100b13;--d-outline:#754962;--d-glow:#85344954;--d-soft:#e8c9d9}
+body[data-department]{background:radial-gradient(ellipse at 70% 0,var(--d-glow),transparent 50%),var(--d-deep)}
+.page{--blue:var(--d-accent);--blue2:var(--d-card);--gold:var(--d-accent);--bg:var(--d-bg);--bg2:var(--d-deep);--card:var(--d-card);--surface:var(--d-card);--border:var(--d-outline);--subtle:var(--d-soft);--ref-accent:var(--d-accent);--ref-line:var(--d-outline);--so-accent:var(--d-accent)}
+body[data-department] .sidebar,body[data-department] .topbar,body[data-department] .sv-mobile-nav{background:linear-gradient(155deg,var(--d-card),var(--d-deep) 75%)!important;border-color:var(--d-outline)!important}
+body[data-department] .topbar .top-heritage,body[data-department] .sidebar .side-version,body[data-department] .topbar .today-badge{color:var(--d-accent)!important}
+body[data-department] .nav-link.active{background:linear-gradient(120deg,var(--d-card),var(--d-bg))!important;border-color:var(--d-accent)!important;box-shadow:inset 0 0 18px var(--d-glow)}
+body[data-department] .nav-link.active:after{background:var(--d-accent)!important}
+body[data-department] .nav-link.active strong,body[data-department] .nav-link.active .nav-ico{color:var(--d-accent)!important}
+body[data-department] .sidebar button,body[data-department] .sidebar .btn{background:var(--d-card)!important;border-color:var(--d-outline)!important;color:#fff!important}
+.page .panel,.page .visual-card,.page .so-card,.page .sv-card,.page .lg-card,.page .stat,.page .ref-details,.page .lg-sleep-inner{background:radial-gradient(ellipse at 95% 0,var(--d-glow),transparent 75%),var(--d-card)!important;border-color:var(--d-outline)!important;box-shadow:inset 0 1px #ffffff10!important;color:#f3f5f5}
+.page .department-hero{background:linear-gradient(105deg,var(--d-card),var(--d-bg) 70%)!important;border-color:var(--d-outline)!important}
+.page .department-hero h1,.page .department-hero .hero-symbol,.page .eyebrow,.page .panel-head .eyebrow,.page .visual-card>small,.page .so-card-top small,.page .stat strong,.page .visual-value,.page .lg-card h3,.page .mini-badge,.page .ref-details summary{color:var(--d-accent)!important}
+.page .department-hero .hero-symbol{background:radial-gradient(var(--d-glow),var(--d-deep))!important;border-color:var(--d-outline)!important}
+.page .muted,.page .so-note,.page .lg-note,.page .real-note,.page .final-note,.page .stat small,.page .so-row small,.page .sv-muted,.page label{color:var(--d-soft)}
+.page :is(input:not([type=checkbox]):not([type=range]):not([type=radio]),select,textarea){background:var(--d-deep)!important;border:1px solid var(--d-outline)!important;color:#f4f5f8!important;accent-color:var(--d-accent);min-width:0}
+.page input[type=checkbox],.page input[type=range],.page input[type=radio]{accent-color:var(--d-accent)!important}
+.page :is(button,.btn,.so-upload):not(.lg-check-icon):not([data-lantern]){border-color:var(--d-outline)!important;color:#f7f5f3;background:var(--d-bg)}
+.page :is(.btn.primary,.so-primary,.sv-button,.lg-form button,.v4-review-form button){background:linear-gradient(135deg,var(--d-card),var(--d-strong))!important;border-color:var(--d-accent)!important;color:#fff!important;box-shadow:0 3px 12px var(--d-glow)}
+.page :is(button,.btn,a):focus-visible,.page input:focus-visible,.page select:focus-visible,.page textarea:focus-visible{outline:2px solid var(--d-accent)!important;outline-offset:2px}
+.page :is(button,.btn):hover{border-color:var(--d-accent)!important}
+.page :is(.mini-badge,.check-row,.surah-row,.so-row,.lab-metrics>div,.real-compare,.workout-day,.month-grid button,.routine-grid>div,.v4-gym-grid>div,.so-brief-grid>div,.so-progress,.sv-detail,.sv-agent-col button,.timer-readout,.so-milestone,.so-rank,.callout){border-color:var(--d-outline)!important;background:var(--d-bg)!important}
+.page :is(.check-row.done,.surah-row.checked,.workout-day.today,.month-grid button.selected,.sv-agent-col button.active,.sv-button.active,.so-skill.active){background:var(--d-glow)!important;border-color:var(--d-accent)!important}
+.page :is(.progress-track,.so-progress,.lg-track){background:var(--d-deep)!important}
+.page :is(.progress-track span,.so-progress i,.lg-track i){background:linear-gradient(90deg,var(--d-strong),var(--d-accent))!important}
+.page .sv-card header,.page .lg-card header,.page .panel-head{border-color:var(--d-outline)!important}
+#noor .lanterns button{border-color:#777348!important;color:#d8b666!important;background:linear-gradient(#192c20,#0a160f)!important}
+#noor .lanterns button.lit{background:radial-gradient(#b896424a,#213c24)!important;border-color:#e8c76d!important;box-shadow:0 0 15px #d6b44a55}
+#noor .so-tasbih{border-color:#c5aa63!important;background:radial-gradient(#2d4730,#0a1b13)!important;color:#f0d58c}
+#noor .ref-olive-stage{border-color:#777348!important}
+#noor .inspiration-panel{margin:12px 0}
+#rizq .jar{border-color:#dfba7f!important;box-shadow:inset 0 0 12px #e2bd7435,0 12px 18px #0006}
+#idris .idris-academy{position:relative;overflow:hidden}
+#idris .final-academy-image{float:inline-start;width:clamp(105px,21%,170px);margin-inline-end:14px;margin-bottom:5px}
+.final-goal-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 16px}
+.final-goal-tiles button{min-width:0;padding:6px!important;display:grid;gap:5px;border-radius:10px;overflow:hidden;text-align:center}
+.final-goal-image{width:100%;aspect-ratio:1;display:block;background-image:url('assets/final-goals.png');background-size:400% 100%;background-position:var(--asset-pos) center;border-radius:7px;background-color:var(--d-deep)}
+.final-goal-tiles b{font-size:13px;color:var(--d-accent)}.final-goal-tiles small{font-size:10px;color:var(--d-soft)}
+#sentinelDashboard #lg-ranks{order:3!important;background:linear-gradient(110deg,#101f2d,#151a24)!important;border-color:#8f7850!important}
+#sentinelDashboard .sv-top{order:4!important}#sentinelDashboard .sv-bottom{order:5!important}#sentinelDashboard #lg-hall{order:6!important}#sentinelDashboard .sv-extra{order:7!important}#sentinelDashboard #svPlugins{order:8!important}
+#sentinelDashboard[data-order=goals] .sv-bottom,#sentinelDashboard[data-order=health] .sv-bottom{order:4!important}#sentinelDashboard[data-order=goals] .sv-top,#sentinelDashboard[data-order=health] .sv-top{order:5!important}
+#lg-ranks .lg-rank-path{grid-template-columns:repeat(8,minmax(0,1fr))}
+#lg-ranks .lg-rank{background:#0c1725;border-color:#41546a}
+#lg-ranks .lg-rank.unlocked{border-color:#bca16b}
+#lg-ranks .lg-rank.current{box-shadow:0 0 17px #c5a45e44;border-color:#eac677;background:radial-gradient(#26445b,#102031)}
+#lg-ranks h3{color:#e4c688!important}
+#atlas .final-atlas-date{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--d-card);border:1px solid var(--d-outline);padding:10px;border-radius:12px;margin:12px 0}
+#atlas .final-atlas-date label{font-size:13px;font-weight:700}
+#atlas .final-atlas-date button{border:1px solid;border-radius:8px;padding:7px 12px}
+#atlas .atlas-stats{display:none!important}
+#atlas .ref-health{align-items:stretch}
+#atlas #sv-hydration .sv-hydro{height:calc(100% - 45px);align-items:center;min-height:320px}
+#atlas #sv-hydration .sv-bottle{max-height:320px;min-height:260px}
+#atlas #sv-sleep .lg-sleep-inner{border-top:1px solid var(--d-outline);padding:12px 0 0;margin-top:12px;background:none!important;box-shadow:none!important}
+#atlas .lg-sleep-inner h4{font-size:13px;color:var(--d-accent);margin:0 0 10px}
+#atlas .lg-sleep-inner .lg-form button{border-radius:8px;padding:8px;border:1px solid}
+#atlas #sv-sleep .sv-gauge svg{max-height:180px}
+#atlas .final-food-wide{grid-column:1/-1}
+#atlas .final-nutrition textarea{width:100%;resize:vertical}
+#atlas .lg-history>div{color:var(--d-soft);border-color:var(--d-outline);align-items:flex-start}
+#atlas .lg-history span{overflow-wrap:anywhere;white-space:pre-wrap;min-width:0}
+#atlas .lg-history b{white-space:nowrap}
+#atlas .lg-atlas-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#atlas .ref-details .panel{margin:0}
+#atlas .sv-hydro .sv-number{color:#c1eaff!important}
+.final-note{font-size:12px;line-height:1.6}
+@media(max-width:1000px){#lg-ranks .lg-rank-path{grid-template-columns:repeat(4,minmax(0,1fr))}.final-goal-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){#atlas .lg-atlas-grid{grid-template-columns:1fr}#atlas .final-atlas-date{justify-content:space-between;gap:5px}#atlas .final-atlas-date input{max-width:145px}#atlas #sv-hydration .sv-hydro{height:auto;min-height:235px}#atlas #sv-hydration .sv-bottle{min-height:210px;max-height:250px}#lg-ranks .lg-rank-path{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+#leith .lg-heat button.high{background:#185947!important;border-color:#4ab290!important}
+#leith .lg-heat button.mid{background:#75582c!important;border-color:#bd9957!important}
+#leith .lg-heat button.low{background:#1b3e62!important;border-color:#4278ab!important}
+#leith .lg-heat button.chosen{outline:2px solid #69d7ff}
+#atlas .panel:has(#atlasForm) .stat{padding:10px;margin-bottom:10px}
+body[data-department] .nav-link.active .nav-icon{color:var(--d-accent)!important}
+#atlas .department-hero{margin-bottom:8px}
+
+.page .department-hero{min-height:146px!important;padding-block:24px!important}
+#atlas #sv-hydration .sv-hydro{height:auto;min-height:270px}
+#atlas #sv-hydration .sv-bottle{min-height:230px;max-height:260px}
+#atlas .lg-sleep-inner summary{cursor:pointer;color:var(--d-accent);font-weight:700;font-size:13px;margin-bottom:8px}
+#noor #lanternCard{align-self:start}
+#atlas .sv-inline button,.page .lg-form button{min-height:38px}
+@media(max-width:600px){.page .department-hero{min-height:110px!important;padding-block:18px!important}}
+.final-goal-image{aspect-ratio:3/4;background-size:400% 100%}
+#idris .final-academy-image .final-goal-image{aspect-ratio:3/4}
